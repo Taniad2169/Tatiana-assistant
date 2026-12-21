@@ -1,0 +1,1302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a6fb5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tatiana">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Tatiana</title>
+<style>
+:root{
+  --bg:#eef6fc; --card:#ffffff; --ink:#18283a; --muted:#52677e; --line:#cfe1f1;
+  --brand:#0a6fb5; --brand2:#098de6; --me:#0a6fb5; --me-ink:#ffffff; --bot:#ffffff;
+  --green:#22c55e; --warn:#b45309; --err:#b91c1c; --chip:#e1eefa;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1823; --card:#172433; --ink:#e8f1fa; --muted:#9fb6cc; --line:#2a4560; --brand:#89c6f0; --brand2:#a9d6f5; --me:#0a6fb5; --me-ink:#ffffff; --bot:#172433; --chip:#1d3248; }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,textarea{font:inherit;color:inherit}
+.hide{display:none!important}
+
+/* sign-in */
+#gate{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:linear-gradient(160deg,#cfe6f8,#eef6fc)}
+@media (prefers-color-scheme: dark){#gate{background:linear-gradient(160deg,#122233,#0e1823)}}
+.gate-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px 20px;text-align:center;box-shadow:0 8px 30px rgba(20,30,50,.12)}
+.gate-card img{width:100%;max-width:300px;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:14px;background:#cfe1f1}
+.gate-card h1{margin:0 0 4px;font-size:22px}
+.gate-card p{margin:0 0 18px;color:var(--muted);font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--brand);color:#fff;font-weight:600;cursor:pointer}
+@media (prefers-color-scheme: dark){.btn{color:#10161f}}
+.btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:default}
+#gateMsg{margin-top:12px;color:var(--err);font-size:14px;min-height:20px}
+
+/* app */
+#app{display:flex;height:100dvh;max-width:1100px;margin:0 auto;position:relative}
+#side{width:290px;flex:none;display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line);min-height:0}
+#side .sh{display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line)}
+#side .sh b{flex:1;font-size:16px}
+#chatlist{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.ci{display:flex;align-items:center;gap:6px;border-radius:12px;border:1px solid transparent}
+.ci.cur{background:var(--chip);border-color:var(--line)}
+.ci .open{flex:1;min-width:0;text-align:left;background:transparent;border:0;padding:8px 10px;cursor:pointer;min-height:48px;border-radius:12px}
+.ci .t{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci .d{display:block;font-size:12px;color:var(--muted)}
+.ci .n{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--green);color:#052e16;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ci .del{width:36px;height:36px;border-radius:10px;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:16px}
+.ci .del:hover{background:var(--chip);color:var(--err)}
+#side .sf{padding:10px 12px max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#side .sf button.link{display:block;width:100%;text-align:left;min-height:44px;padding:0 6px;border:0;background:transparent;cursor:pointer;border-radius:10px;color:var(--ink)}
+#side .sf button.link:hover{background:var(--chip)}
+#side .sf small{display:block;padding:0 6px 6px;color:var(--muted);font-size:12px}
+#main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%}
+#scrim{display:none}
+@media (max-width: 859px){
+  #side{position:fixed;z-index:20;left:0;top:0;bottom:0;width:min(86vw,320px);transform:translateX(-102%);transition:transform .2s ease;box-shadow:0 0 40px rgba(0,0,0,.3)}
+  #app.sideopen #side{transform:none}
+  #app.sideopen #scrim{display:block;position:fixed;inset:0;z-index:15;background:rgba(10,15,25,.45)}
+  .wideonly{display:none!important}
+}
+@media (min-width: 860px){ .narrowonly{display:none!important} }
+@media (prefers-reduced-motion: reduce){#side{transition:none}}
+header{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+header img{width:40px;height:40px;border-radius:12px;object-fit:cover}
+header .title{flex:1;min-width:0}
+header .title b{display:block;font-size:16px;line-height:1.2}
+header .title span{font-size:12px;color:var(--muted)}
+.dotwrap{position:relative;display:inline-flex}
+.dot{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--green);color:#052e16;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--card);animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@media (prefers-reduced-motion: reduce){.dot{animation:none}}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:18px}
+#thread{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+.empty{margin:auto;text-align:center;color:var(--muted);max-width:420px}
+.empty h2{margin:0 0 6px;color:var(--ink);font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--chip);cursor:pointer;font-size:14px}
+.row{display:flex;flex-direction:column;gap:6px;max-width:92%}
+.row.me{align-self:flex-end;align-items:flex-end}
+.row.bot{align-self:flex-start}
+.bubble{padding:10px 14px;border-radius:16px;overflow-wrap:anywhere;word-break:break-word}
+.me .bubble{background:var(--me);color:var(--me-ink);border-bottom-right-radius:4px;white-space:pre-wrap}
+.bot .bubble{background:var(--bot);border:1px solid var(--line);border-bottom-left-radius:4px;position:relative}
+.bot .bubble.new{border-color:var(--green);box-shadow:0 0 0 2px rgba(34,197,94,.25)}
+.newtag{display:inline-block;margin-bottom:6px;font-size:11px;font-weight:700;color:#14532d;background:#bbf7d0;border-radius:8px;padding:1px 8px}
+.bubble p{margin:0 0 8px}.bubble p:last-child{margin-bottom:0}
+.bubble ul,.bubble ol{margin:0 0 8px;padding-left:22px}
+.bubble h3,.bubble h4{margin:8px 0 4px;font-size:16px}
+.bubble a{color:var(--brand2);word-break:break-all}
+.bubble code{background:var(--chip);padding:1px 5px;border-radius:6px;font-size:.92em}
+.meta{font-size:11px;color:var(--muted)}
+.thinking{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--brand);animation:sp 0.9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation-duration:3s}}
+.err{color:var(--err)}
+.draft{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-top:8px;overflow:hidden}
+.draft .dh{padding:8px 12px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--chip)}
+.draft pre{margin:0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.draft .da{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}
+.draft .da button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
+.draft .da button.main{background:var(--brand);color:#fff;border-color:var(--brand)}
+@media (prefers-color-scheme: dark){.draft .da button.main{color:#10161f}}
+#banner{padding:8px 16px;font-size:13px;text-align:center;background:#fef3c7;color:#78350f}
+footer{padding:10px 16px max(10px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+.compose{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;max-height:150px;min-height:48px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);line-height:1.35}
+textarea:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-visible,.draft button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+#send{min-width:68px}
+#mic{width:48px;min-width:48px;padding:0;font-size:20px}
+#mic.on{background:#dc2626;color:#fff;animation:pulse 1.2s ease-in-out infinite}
+.listen{margin-top:8px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13px}
+.hint{margin:6px 2px 0;font-size:12px;color:var(--muted)}
+.quickrow{margin:0 0 8px}.quickrow select{width:100%;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:16px}
+.quickrow select:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.item label.tk{flex:1;min-width:0;display:flex;align-items:flex-start;gap:10px;cursor:pointer}.item label.tk input{min-height:0;width:22px;height:22px;margin-top:1px;flex:none}
+.item.done>label span{text-decoration:line-through;color:var(--muted)}
+
+/* attachments, documents, calculators */
+.compose .iconb{width:48px;min-width:48px;padding:0;font-size:20px;flex:none}
+.compose{flex-wrap:wrap}
+#send{margin-left:auto}
+@media (max-width:560px){.compose textarea{order:-1;flex:1 1 100%}}
+.tray{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.tchip{position:relative;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:48px;padding:0 4px 0 0;overflow:hidden}
+.tchip img{width:48px;height:48px;object-fit:cover;display:block}
+.tchip.doc{padding:0 4px 0 12px;font-size:14px;max-width:100%}
+.tchip.doc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+.tchip button{width:36px;height:36px;border:0;border-radius:10px;background:transparent;cursor:pointer;color:var(--muted);font-size:15px}
+.bubble .attnote{display:block;margin-top:6px;font-size:12px;opacity:.85}
+.docbox .dtitle{padding:10px 12px 0;font-weight:700;font-size:16px}
+.docprev{margin:6px 12px 10px;max-height:150px;overflow:hidden;position:relative;font-size:14px}
+.docprev.open{max-height:none}
+.docprev:not(.open)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(transparent,var(--card))}
+.docprev h4,.docprev h5{margin:8px 0 4px;font-size:15px}.docprev h5{font-size:14px;color:var(--muted)}
+.docprev p{margin:0 0 6px}.docprev ul,.docprev ol{margin:0 0 6px;padding-left:20px}
+.docprev .tw{overflow-x:auto;margin:4px 0 8px}
+.docprev table{border-collapse:collapse;font-size:13px;min-width:100%}
+.docprev th,.docprev td{border:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top;min-width:84px}
+.docprev th{background:var(--chip)}
+#calc{position:fixed;inset:0;z-index:40;background:rgba(10,15,25,.55);display:flex;align-items:flex-end;justify-content:center}
+.calcbox{width:100%;max-width:560px;max-height:94dvh;overflow-y:auto;background:var(--card);border-radius:20px 20px 0 0;padding:14px 16px max(16px,env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+@media (min-width:700px){#calc{align-items:center}.calcbox{border-radius:20px;max-height:90dvh}}
+.calcbox .ch{display:flex;align-items:center;gap:8px;margin-bottom:8px}.calcbox .ch h2{flex:1;margin:0;font-size:19px}
+.tabs{display:flex;gap:6px;margin:6px 0 12px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
+.tabs button[aria-selected=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+@media (prefers-color-scheme: dark){.tabs button[aria-selected=true]{color:#10161f}}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.fg label.wide{grid-column:1/-1}
+.fg input,.fg select{min-height:46px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;width:100%}
+.fg input:focus-visible,.fg select:focus-visible,.tabs button:focus-visible,.tchip button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.calcbox .btn{margin-top:12px;width:100%}
+#calcOut{margin-top:12px}
+.ct{border-collapse:collapse;width:100%;font-size:15px}.ct th{text-align:left;font-weight:500;color:var(--muted);padding:6px 0;border-bottom:1px solid var(--line)}.ct td{text-align:right;padding:6px 0;border-bottom:1px solid var(--line)}.ct small{color:var(--muted)}
+.cnote{font-size:12.5px;color:var(--muted);margin:8px 0 0}.cwarn{background:#fef3c7;color:#78350f;border-radius:10px;padding:8px 10px;font-size:13px}
+.cerr{color:var(--err)}.cbig{font-size:18px}
+
+/* tools: fasting, food log, people, meal + text cards */
+.tabs button{min-height:40px;padding:0 12px;font-size:13.5px}
+.tp{display:flex;flex-direction:column;gap:10px}
+.tp h3{margin:2px 0 0;font-size:15px}
+.tp .trow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tp .trow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex-direction:row}.trow>*{flex:1 1 auto}.tp .trow>input,.tp .trow>select{flex:1 1 130px;width:0;min-width:0}.tp .trow>input[style*='100%']{flex-basis:100%}
+.tp select,.tp input{min-height:46px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;min-width:0}
+.tp button.sm{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;font-size:14px}
+.tp button.sm.main{background:var(--brand);color:#fff;border-color:var(--brand)}
+@media (prefers-color-scheme: dark){.tp button.sm.main{color:#10161f}}
+.tp button:focus-visible,.tp input:focus-visible,.tp select:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.big{font-size:34px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums;text-align:center}
+.bar{height:12px;border-radius:8px;background:var(--chip);overflow:hidden}.bar>i{display:block;height:100%;background:var(--brand);border-radius:8px}
+.tnote{font-size:12.5px;color:var(--muted);line-height:1.45;margin:0}
+.items{display:flex;flex-direction:column;gap:6px}
+.item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.item>span{flex:1;min-width:0;overflow-wrap:anywhere}.item small{color:var(--muted);display:block}
+.item button{min-height:40px;min-width:40px;border:0;background:transparent;cursor:pointer;font-size:18px;color:var(--muted)}
+.meal{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-top:8px;overflow:hidden}
+.meal .dh{padding:8px 12px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--chip)}
+.meal table{width:100%;border-collapse:collapse;font-size:14px}.meal td,.meal th{padding:7px 12px;text-align:left;border-bottom:1px solid var(--line)}.meal th{font-weight:500;color:var(--muted)}
+.meal .da{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 12px}
+.meal .da button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;font-size:14px}
+.meal .da button.main{background:var(--brand);color:#fff;border-color:var(--brand)}
+.draft .to{padding:8px 12px 0;font-size:13px;color:var(--muted)}
+.cname{display:inline;min-height:0;padding:0 2px;border:0;border-bottom:2px dotted var(--brand);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.cname:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+#cmenu{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.28);padding:14px 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;max-width:560px;margin:0 auto}
+#cmenu b{font-size:17px}#cmenu small{color:var(--muted)}
+#cmenu a,#cmenu button{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:16px;text-decoration:none;cursor:pointer}
+#cmenu a.main{background:var(--brand);color:#fff;border-color:var(--brand)}
+@media (prefers-color-scheme: dark){#cmenu a.main{color:#10161f}}
+#pane_make canvas{width:100%;height:auto;border-radius:12px;background:var(--chip);display:block}
+#pane_make img.gifprev{width:100%;max-width:360px;margin:0 auto;display:block;border-radius:12px}
+#pane_make label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+#pane_make input[type=range]{min-height:34px;padding:0}#pane_make input[type=color]{min-height:46px;padding:2px;width:100%}
+#pane_make input[type=file]{min-height:0;padding:10px;border:1px dashed var(--line);width:100%;background:transparent}
+</style>
+</head>
+<body>
+
+<section id="gate">
+  <div class="gate-card">
+    <img src="tatiana.gif" alt="" width="300" height="169">
+    <h1>Tatiana</h1>
+    <p>Tania's own assistant. Private: sign in with your Google account to open it.</p>
+    <button class="btn" id="signin" type="button">Sign in with Google</button>
+    <div id="gateMsg" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<div id="app" class="hide">
+  <aside id="side" aria-label="Your chats">
+    <div class="sh"><b>Chats</b><button class="iconbtn narrowonly" id="closeSide" type="button" aria-label="Close chat list">&#10005;</button></div>
+    <div style="padding:10px 8px 0"><button class="btn" id="newChat" type="button" style="width:100%">+ New chat</button></div>
+    <div id="chatlist"></div>
+    <div class="sf">
+      <button class="link" type="button" id="openCalc">&#129518; Tools (tasks, create, phone book, calculators, fasting, food log)</button>
+      <button class="link" type="button" id="enableAlerts">Turn on answer alerts</button>
+      <small id="alertState"></small>
+      <button class="link" type="button" id="signout">Sign out</button>
+    </div>
+  </aside>
+  <div id="scrim"></div>
+  <main id="main">
+    <header>
+      <span class="dotwrap narrowonly"><button class="iconbtn" id="sideBtn" type="button" aria-label="Open chat list">&#9776;</button><span class="dot hide" id="dot" aria-label="New answers waiting">0</span></span>
+      <img src="icon-192.png" alt="" width="40" height="40">
+      <div class="title"><b id="ctitle">Tatiana</b><span id="who">Ready when you are</span></div>
+      <button class="iconbtn" id="newChat2" type="button" aria-label="New chat">&#65291;</button>
+    </header>
+    <div id="banner" class="hide" role="status"></div>
+    <div id="thread" aria-live="polite"></div>
+    <footer>
+      <div class="quickrow"><label for="quickSel" class="sr">Quick starters</label><select id="quickSel" aria-label="Quick starters"><option value="">&#9889; Quick: pick a task to start it</option></select></div>
+      <div id="tray" class="tray hide" aria-live="polite"></div>
+      <div class="compose">
+        <button class="btn ghost iconb" id="camBtn" type="button" aria-label="Take a photo of a meal, a label or a page">&#128247;</button>
+        <button class="btn ghost iconb" id="attBtn" type="button" aria-label="Add a photo, PDF or text file">&#128206;</button>
+        <textarea id="box" rows="1" maxlength="6000" placeholder="Ask me anything, or tap Quick above for a starter" aria-label="Message"></textarea>
+        <button class="btn ghost hide" id="mic" type="button" aria-label="Speak your message" aria-pressed="false">&#127908;</button>
+        <button class="btn" id="send" type="button">Send</button>
+      </div>
+      <input type="file" id="fileCam" accept="image/*" capture="environment" class="hide" tabindex="-1" aria-hidden="true">
+      <input type="file" id="filePick" accept="image/*,.pdf,application/pdf,.txt,.md,.csv,.json,text/plain" multiple class="hide" tabindex="-1" aria-hidden="true">
+      <p class="hint">Ask me anything, or tap Quick for a starter. For email I write it and Eva saves it as a draft in your Gmail; you press send. Ask me to go find leads, then come back: a green dot shows when it is ready. The camera and paperclip add a photo, a PDF or a text file.</p>
+    </footer>
+  </main>
+</div>
+
+<div id="calc" class="hide" role="dialog" aria-modal="true" aria-labelledby="calcTitle">
+  <div class="calcbox">
+    <div class="ch"><h2 id="calcTitle">Tools</h2><button class="iconbtn" id="calcClose" type="button" aria-label="Close tools">&#10005;</button></div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab_task" aria-selected="true">Tasks</button>
+      <button type="button" role="tab" id="tab_make" aria-selected="false">Create</button>
+      <button type="button" role="tab" id="tab_ppl" aria-selected="false">Phone book</button>
+      <button type="button" role="tab" id="tab_cal" aria-selected="false">Calories &amp; macros</button>
+      <button type="button" role="tab" id="tab_bud" aria-selected="false">Budget</button>
+      <button type="button" role="tab" id="tab_conv" aria-selected="false">Converter</button>
+      <button type="button" role="tab" id="tab_fast" aria-selected="false">Fasting</button>
+      <button type="button" role="tab" id="tab_log" aria-selected="false">Food log</button>
+    </div>
+    <div id="pane_task" role="tabpanel" class="tp"></div>
+    <div id="pane_cal" role="tabpanel" class="hide"><div class="fg">
+      <label>Sex<select id="c_sex"><option value="m">Male</option><option value="f">Female</option></select></label>
+      <label>Age<input id="c_age" inputmode="numeric" autocomplete="off"></label>
+      <label class="wide">Units<select id="c_units"><option value="us">US (lb, feet and inches)</option><option value="metric">Metric (kg, cm)</option></select></label>
+      <label><span id="c_wt_l">Weight (lb)</span><input id="c_wt" inputmode="decimal" autocomplete="off"></label>
+      <div id="c_us" class="fg" style="grid-column:span 1;grid-template-columns:1fr 1fr"><label>Feet<input id="c_ft" inputmode="numeric" autocomplete="off"></label><label>Inches<input id="c_in" inputmode="decimal" autocomplete="off"></label></div>
+      <label id="c_metric" class="hide">Height (cm)<input id="c_ht" inputmode="decimal" autocomplete="off"></label>
+      <label class="wide">Activity<select id="c_act"><option value="1.2">Mostly sitting, little exercise</option><option value="1.375">Light exercise 1 to 3 days a week</option><option value="1.55" selected>Moderate exercise 3 to 5 days a week</option><option value="1.725">Hard exercise 6 to 7 days a week</option><option value="1.9">Very hard exercise or a physical job</option></select></label>
+      <label class="wide">Goal<select id="c_goal"><option value="-500">Lose weight (about 1 lb a week)</option><option value="-250">Lose weight slowly</option><option value="0" selected>Maintain</option><option value="250">Gain slowly</option><option value="500">Gain weight</option></select></label>
+      <label class="wide">Protein<select id="c_pro"><option value="1.2">1.2 g per kg (general health)</option><option value="1.6" selected>1.6 g per kg (active, or losing weight)</option><option value="2.0">2.0 g per kg (building muscle)</option></select></label>
+    </div><button class="btn" id="runCal" type="button">Calculate</button></div>
+    <div id="pane_bud" role="tabpanel" class="hide"><div class="fg">
+      <label class="wide">Monthly take-home pay ($)<input id="b_inc" inputmode="decimal" autocomplete="off"></label>
+      <label>Rent or mortgage<input id="b_rent" inputmode="decimal" autocomplete="off"></label><label>Utilities<input id="b_util" inputmode="decimal" autocomplete="off"></label>
+      <label>Phone and internet<input id="b_phone" inputmode="decimal" autocomplete="off"></label><label>Transport<input id="b_trans" inputmode="decimal" autocomplete="off"></label>
+      <label>Groceries<input id="b_food" inputmode="decimal" autocomplete="off"></label><label>Insurance<input id="b_ins" inputmode="decimal" autocomplete="off"></label>
+      <label>Debt payments<input id="b_debt" inputmode="decimal" autocomplete="off"></label><label>Everything else<input id="b_other" inputmode="decimal" autocomplete="off"></label>
+      <label>People eating<input id="b_ppl" inputmode="numeric" value="1" autocomplete="off"></label><label>Meals a day<input id="b_meals" inputmode="numeric" value="3" autocomplete="off"></label>
+    </div><button class="btn" id="runBud" type="button">Work it out</button></div>
+    <div id="pane_conv" role="tabpanel" class="hide"><div class="fg">
+      <label class="wide">What are you converting?<select id="v_cat"><option>Volume</option><option>Weight</option><option>Length</option><option>Temperature</option></select></label>
+      <label class="wide">Amount<input id="v_val" inputmode="decimal" autocomplete="off"></label>
+      <label>From<select id="v_from"></select></label><label>To<select id="v_to"></select></label>
+    </div><button class="btn" id="runConv" type="button">Convert</button></div>
+    <div id="pane_fast" role="tabpanel" class="hide tp"></div>
+    <div id="pane_log" role="tabpanel" class="hide tp"></div>
+    <div id="pane_ppl" role="tabpanel" class="hide tp"></div>
+    <div id="pane_make" role="tabpanel" class="hide tp"></div>
+    <div id="calcOut" aria-live="polite"></div>
+    <button class="btn ghost hide" id="calcSend" type="button">Send these numbers to my chat</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
+
+const API = "https://webswan-billing.netlify.app/.netlify/functions/tatiana-assistant";
+const app = initializeApp({ apiKey: "AIzaSyBxuPZnF8rSZPkmoeqNR_9PQtFUJNKU3JM", authDomain: "webswan-gigoia-task.firebaseapp.com", projectId: "webswan-gigoia-task", appId: "1:970866236717:web:63ddb5c2557d083b8bc7a4" });
+const auth = getAuth(app);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let turns = [], chats = [], chat = null, sig = "", pending = 0, totalUnseen = 0, timer = null, busy = false, seenTimer = null, lastChatsAt = 0;
+
+/* ---------- sign in ---------- */
+$("signin").onclick = async () => {
+  $("gateMsg").textContent = ""; $("signin").disabled = true;
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) {
+    if (e && /popup|cancel|blocked/i.test(String(e.code || e.message))) {
+      try { await signInWithRedirect(auth, new GoogleAuthProvider()); return; } catch {}
+    }
+    $("gateMsg").textContent = "Sign-in did not finish. Please try again.";
+  }
+  $("signin").disabled = false;
+};
+getRedirectResult(auth).catch(() => {});
+$("signout").onclick = async () => { closeSide(); await signOut(auth); };
+onAuthStateChanged(auth, (u) => {
+  if (u) { $("gate").classList.add("hide"); $("app").classList.remove("hide"); $("who").textContent = u.displayName ? "Hi " + u.displayName.split(" ")[0] : "Ready when you are"; start(); }
+  else { stop(); $("app").classList.add("hide"); $("gate").classList.remove("hide"); setBadge(0); }
+});
+
+async function call(body) {
+  const u = auth.currentUser; if (!u) throw new Error("signed out");
+  const token = await u.getIdToken();
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) });
+  let j = {}; try { j = await r.json(); } catch {}
+  if (r.status === 401) { await signOut(auth); $("gateMsg").textContent = "That Google account is not allowed to use this app."; throw new Error("not allowed"); }
+  if (!r.ok) throw new Error(j.error || "Something went wrong.");
+  return j;
+}
+
+/* ---------- small, safe text renderer ---------- */
+function inline(s) {
+  s = esc(s);
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  s = s.replace(/(^|[\s(])((https?:\/\/)[^\s<)]+[^\s<).,;:!?])/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  return s;
+}
+function render(md) {
+  const out = []; let list = null;
+  const close = () => { if (list) { out.push("</" + list + ">"); list = null; } };
+  for (const raw of String(md).split("\n")) {
+    const line = raw.trimEnd();
+    let m;
+    if (!line.trim()) { close(); continue; }
+    if ((m = line.match(/^#{1,4}\s+(.*)$/))) { close(); out.push("<h3>" + inline(m[1]) + "</h3>"); continue; }
+    if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) { if (list !== "ul") { close(); out.push("<ul>"); list = "ul"; } out.push("<li>" + inline(m[1]) + "</li>"); continue; }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) { if (list !== "ol") { close(); out.push("<ol>"); list = "ol"; } out.push("<li>" + inline(m[1]) + "</li>"); continue; }
+    close(); out.push("<p>" + inline(line) + "</p>");
+  }
+  close(); return out.join("");
+}
+
+/* ---------- drafts: ===DRAFT email=== ... ===END=== ---------- */
+const CARD = /===(?:DRAFT (email|text|letter)|DOCUMENT ([^\n=]{1,120})|MEAL ([^\n=]{1,80})|GRAPHIC (picture|gif))===\n?([\s\S]*?)(?:\n?===END===|$)/gi;
+function splitAnswer(a) {
+  const parts = []; let last = 0, m; CARD.lastIndex = 0;
+  while ((m = CARD.exec(a))) {
+    if (m.index > last) parts.push({ t: "md", v: a.slice(last, m.index) });
+    if (m[1]) parts.push({ t: "draft", kind: m[1].toLowerCase(), v: m[5].trim() }); else if (m[3]) parts.push({ t: "meal", title: m[3].trim(), v: m[5].trim() }); else if (m[4]) parts.push({ t: "graphic", kind: m[4].toLowerCase(), v: m[5].trim() }); else parts.push({ t: "doc", title: m[2].trim(), v: m[5].trim() });
+    last = m.index + m[0].length; if (m[0].length === 0) CARD.lastIndex++;
+  }
+  if (last < a.length) parts.push({ t: "md", v: a.slice(last) });
+  return parts;
+}
+function draftCard(kind, body) {
+  let who = ""; if (kind === "text") { const tm = body.match(/^To:\s*(.{1,60})\n+([\s\S]*)$/i); if (tm) { who = tm[1].trim(); body = tm[2].trim(); } }
+  const el = document.createElement("div"); el.className = "draft";
+  const label = kind === "email" ? "Email draft" : kind === "text" ? "Text message draft" : "Letter draft";
+  el.innerHTML = '<div class="dh">' + label + '</div><pre></pre><div class="da"></div>';
+  el.querySelector("pre").textContent = body;
+  if (who) { const to = document.createElement("div"); to.className = "to"; to.textContent = "To: " + who; el.insertBefore(to, el.querySelector("pre")); }
+  const da = el.querySelector(".da");
+  const add = (txt, fn, main) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; if (main) b.className = "main"; b.onclick = fn; da.appendChild(b); return b; };
+  const copyBtn = add("Copy", async () => { try { await navigator.clipboard.writeText(body); copyBtn.textContent = "Copied"; } catch { const r = document.createRange(); r.selectNodeContents(el.querySelector("pre")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copyBtn.textContent = "Press copy"; } setTimeout(() => copyBtn.textContent = "Copy", 1800); }, true);
+  if (kind === "email") add("Open in my email", () => {
+    let subject = "", text = body; const m = body.match(/^Subject:\s*(.*)\n+([\s\S]*)$/i); if (m) { subject = m[1]; text = m[2]; }
+    location.href = "mailto:?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text.slice(0, 1800));
+  });
+  if (kind === "text") add("Open in Messages", async () => {
+    let num = ""; if (who) { await ensureContacts(); const lw = who.toLowerCase(); const c = contacts.find((x) => x.name.toLowerCase() === lw) || contacts.find((x) => x.name.toLowerCase().startsWith(lw) || lw.startsWith(x.name.toLowerCase())); if (c) num = c.phone; }
+    const to = el.querySelector(".to"); if (who && !num && to) to.textContent = "To: " + who + " (no number saved yet: add them in Tools, Phone book)";
+    location.href = smsLink(num, body.slice(0, 900));
+  });
+  if (kind === "letter") add("Print or save as PDF", () => {
+    const f = document.createElement("iframe"); f.style.cssText = "position:fixed;width:0;height:0;border:0"; document.body.appendChild(f);
+    f.contentDocument.open(); f.contentDocument.write('<!doctype html><meta charset="utf-8"><body style="font:12pt/1.5 Georgia,serif;margin:1in;white-space:pre-wrap">' + esc(body) + "</body>"); f.contentDocument.close();
+    f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 4000);
+  });
+  return el;
+}
+
+/* ---------- quick starters (the same ready-made starts as Dispatch's Task menu, for the things she does most) ---------- */
+const QUICK = [
+  { label: "\uD83D\uDCEC Check my email", text: "Check my email with Eva: anything new today, and anything from " },
+  { label: "\u2705 My tasks and calendar", text: "What is on my task list and my calendar for today and tomorrow? Ask Eva for the calendar." },
+  { label: "\uD83D\uDD0E Find leads with emails", text: "Find leads for email outreach.\nWho (kind of business): \nWhere (city, state): \nHow many: 20\nDecision maker to look for: \nLeave out: " },
+  { label: "\u2709\uFE0F Write a cold email", text: "Write a cold email.\nProspect and website: \nTheir email: \nOffer: \nGoal: " },
+  { label: "\uD83D\uDCCB Plan a campaign", text: "Plan a cold email campaign.\nGoal: \nWho it is for: \nOffer: \nHow many a day (up to 10): " },
+  { label: "\uD83D\uDCAC Note for Mariska", text: "Tell Mariska: " },
+  { label: "\u2795 Add a task", text: "Add a task: " },
+  { label: "\uD83C\uDFA8 Make a graphic or GIF", text: "Make a graphic: " },
+  { label: "\uD83D\uDCDD Find jobs / resume", text: "Find jobs for me.\nWhat kind of work: \nWhere: \nPay: " },
+  { label: "\uD83C\uDF72 Recipe or meal plan", text: "Give me a recipe: " },
+];
+(() => { const sel = $("quickSel"); QUICK.forEach((q, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = q.label; sel.appendChild(o); });
+  sel.onchange = () => { const q = QUICK[+sel.value]; sel.value = ""; if (!q) return; $("box").value = q.text; autosize(); $("box").focus(); }; })();
+
+/* ---------- thread ---------- */
+function fmt(at) { try { return new Date(at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch { return ""; } }
+function paint() {
+  const th = $("thread"); const stick = th.scrollHeight - th.scrollTop - th.clientHeight < 140;
+  th.textContent = "";
+  if (!turns.length && !pending) {
+    const e = document.createElement("div"); e.className = "empty";
+    e.innerHTML = "<h2>What do you need today?</h2><div>Find leads and write cold emails, check your email or your tasks with Eva, send Mariska a note, make a graphic or a GIF, look for a job, plan a meal, or just ask. Tap Quick below for ready-made starters.</div>";
+    const chips = document.createElement("div"); chips.className = "chips";
+    for (const q of QUICK.slice(0, 6)) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = q.label; b.onclick = () => { $("box").value = q.text; autosize(); $("box").focus(); }; chips.appendChild(b);
+    }
+    { const cb = document.createElement("button"); cb.type = "button"; cb.className = "chip"; cb.onclick = () => calcOpen(); cb.textContent = "\uD83E\uDDEE Tools"; chips.appendChild(cb); }
+    e.appendChild(chips); th.appendChild(e);
+  }
+  for (const t of turns) {
+    const me = document.createElement("div"); me.className = "row me"; const mb = document.createElement("div"); mb.className = "bubble"; mb.textContent = t.ask; if (t.att) { const an = document.createElement("span"); an.className = "attnote"; an.textContent = [t.att.images ? "\uD83D\uDCF7 " + t.att.images + (t.att.images > 1 ? " photos" : " photo") : "", t.att.doc ? "\uD83D\uDCCE " + t.att.doc : ""].filter(Boolean).join("  \u00B7  "); mb.appendChild(an); } me.appendChild(mb); th.appendChild(me);
+    const bot = document.createElement("div"); bot.className = "row bot"; const bb = document.createElement("div"); bb.className = "bubble";
+    if (t.status === "pending") { bb.innerHTML = '<div class="thinking"><span class="spin"></span><span>Working on it. You can leave the app; I will light up a green dot when it is ready.</span></div>'; }
+    else {
+      const isNew = !t.seen; if (isNew) { bb.classList.add("new"); const g = document.createElement("span"); g.className = "newtag"; g.textContent = "New"; bb.appendChild(g); }
+      if (t.status === "error") bb.classList.add("err");
+      for (const p of splitAnswer(t.answer || "")) { if (p.t === "md") { const d = document.createElement("div"); d.innerHTML = render(p.v); linkContacts(d); bb.appendChild(d); } else if (p.t === "doc") bb.appendChild(docCard(p.title, p.v)); else if (p.t === "meal") bb.appendChild(mealCard(p.title, p.v)); else if (p.t === "graphic") bb.appendChild(graphicCard(p.kind, p.v)); else bb.appendChild(draftCard(p.kind, p.v)); }
+    }
+    if (t.status === "done" && "speechSynthesis" in window) { const lb = document.createElement("button"); lb.type = "button"; lb.className = "listen"; lb.textContent = "Listen"; lb.onclick = () => toggleSpeak(t, lb); bb.appendChild(lb); }
+    bot.appendChild(bb);
+    const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = fmt(t.at) + (t.status === "done" && t.provider === "perplexity" ? " · searched the web" : ""); bot.appendChild(meta);
+    th.appendChild(bot);
+  }
+  if (stick || !th.dataset.once) { th.scrollTop = th.scrollHeight; th.dataset.once = "1"; }
+}
+
+/* ---------- polling, dot, badge ---------- */
+function setBadge(n) {
+  const d = $("dot"); const other = chats.reduce((k, c) => k + (c.id === chat ? 0 : c.unseen), 0);
+  if (other > 0) { d.textContent = other > 9 ? "9+" : String(other); d.classList.remove("hide"); } else d.classList.add("hide");
+  document.title = (n > 0 ? "(" + n + ") " : "") + "Tatiana";
+  try { if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n); else if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch {}
+}
+function banner(msg) { const b = $("banner"); if (msg) { b.textContent = msg; b.classList.remove("hide"); } else b.classList.add("hide"); }
+
+function paintChats() {
+  const box = $("chatlist"); box.textContent = "";
+  if (!chats.length) { const p = document.createElement("p"); p.className = "meta"; p.style.padding = "10px"; p.textContent = "Your chats will show up here so you can come back to them."; box.appendChild(p); return; }
+  for (const c of chats) {
+    const row = document.createElement("div"); row.className = "ci" + (c.id === chat ? " cur" : "");
+    const open = document.createElement("button"); open.type = "button"; open.className = "open";
+    const t = document.createElement("span"); t.className = "t"; t.textContent = c.title; const d = document.createElement("span"); d.className = "d"; d.textContent = fmt(c.last) + (c.pending ? " · working" : "");
+    open.appendChild(t); open.appendChild(d); open.onclick = () => openChat(c.id);
+    row.appendChild(open);
+    if (c.unseen > 0) { const n = document.createElement("span"); n.className = "n"; n.textContent = c.unseen; n.setAttribute("aria-label", c.unseen + " new"); row.appendChild(n); }
+    const del = document.createElement("button"); del.type = "button"; del.className = "del"; del.textContent = "\u2715"; del.setAttribute("aria-label", "Delete chat " + c.title);
+    del.onclick = async () => { if (!confirm("Delete this chat?\n\n" + c.title)) return; try { await call({ action: "delete_chat", chat: c.id }); if (chat === c.id) { chat = null; turns = []; pending = 0; sig = ""; paint(); titleNow(); } await loadChats(); } catch (e) { banner(e.message); } };
+    row.appendChild(del); box.appendChild(row);
+  }
+}
+function titleNow() { const c = chats.find((x) => x.id === chat); $("ctitle").textContent = c ? c.title : "Tatiana"; }
+async function loadChats() { const r = await call({ action: "chats" }); chats = r.chats; totalUnseen = r.unseen; lastChatsAt = Date.now(); paintChats(); titleNow(); setBadge(totalUnseen); return r; }
+async function loadChat() {
+  if (!chat) { turns = []; pending = 0; paint(); return; }
+  const r = await call({ action: "list", chat }); turns = r.turns; pending = r.pending; paint();
+  if (r.unseen > 0 && document.visibilityState === "visible") { clearTimeout(seenTimer); seenTimer = setTimeout(markSeen, 2500); }
+}
+// One cheap check (marker keys only). Only when something changed do we reload the open chat and the list.
+async function tick(force) {
+  if (busy || !auth.currentUser) return; busy = true;
+  try {
+    const st = await call({ action: "status" }); banner("");
+    const nsig = st.unseen + "/" + st.pending + "/" + JSON.stringify(st.byChat);
+    if (force || nsig !== sig || st.pending > 0 || Date.now() - lastChatsAt > 60000) { sig = nsig; await loadChats(); await loadChat(); }
+    pendingAny = st.pending;
+  } catch (e) { if (String(e.message) !== "not allowed") banner(navigator.onLine ? e.message : "You are offline. I will catch up when you are back."); }
+  busy = false; schedule();
+}
+let pendingAny = 0;
+async function markSeen() {
+  if (!chat || document.visibilityState !== "visible") return;
+  try { await call({ action: "seen", chat }); turns.forEach((t) => { t.seen = true; }); await loadChats(); sig = ""; } catch {}
+}
+function schedule() { clearTimeout(timer); if (!auth.currentUser) return; timer = setTimeout(() => tick(false), pendingAny > 0 ? 2500 : (document.visibilityState === "visible" ? 20000 : 60000)); }
+function start() { chat = null; sig = ""; tick(true); prefillShared(); updateAlertState(); ensureContacts().then(() => { if (contacts.length) { sig = ""; tick(true); } }); }
+function stop() { clearTimeout(timer); turns = []; chats = []; chat = null; resetPersonal(); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") tick(true); });
+window.addEventListener("online", () => tick(true));
+
+/* ---------- chats: open, new, side panel ---------- */
+const closeSide = () => { $("app").classList.remove("sideopen"); $("sideBtn").setAttribute("aria-expanded", "false"); };
+$("sideBtn").onclick = () => { const open = $("app").classList.toggle("sideopen"); $("sideBtn").setAttribute("aria-expanded", String(open)); };
+$("closeSide").onclick = closeSide; $("scrim").onclick = closeSide;
+async function openChat(id) { chat = id; closeSide(); document.getElementById("thread").dataset.once = ""; sig = ""; titleNow(); paintChats(); await loadChat(); }
+function newChat() { chat = null; turns = []; pending = 0; closeSide(); $("thread").dataset.once = ""; paint(); paintChats(); titleNow(); $("box").focus(); }
+$("newChat").onclick = newChat; $("newChat2").onclick = newChat;
+
+/* ---------- sending ---------- */
+async function send() {
+  const box = $("box"); const text = box.value.trim(); if ((!text && !att.images.length && !att.doc) || att.busy) return;
+  $("send").disabled = true;
+  try {
+    const body = { action: "send", text, chat };
+    if (att.images.length) body.images = att.images.map((i) => ({ type: i.type, data: i.data }));
+    if (att.doc) body.doc = { name: att.doc.name, text: att.doc.text };
+    const r = await call(body); chat = r.chat; box.value = ""; att.images = []; att.doc = null; trayPaint(); autosize(); sig = ""; await tick(true);
+  } catch (e) { banner(e.message || "Could not send. Please try again."); }
+  $("send").disabled = false;
+}
+$("send").onclick = send;
+$("box").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) { e.preventDefault(); send(); } });
+function autosize() { const b = $("box"); b.style.height = "auto"; b.style.height = Math.min(b.scrollHeight, 150) + "px"; }
+$("box").addEventListener("input", autosize);
+
+/* share a message from another app straight into the assistant (Android: Share > Tatiana) */
+function prefillShared() {
+  const p = new URLSearchParams(location.search); const shared = [p.get("title"), p.get("text"), p.get("url")].filter(Boolean).join("\n").trim();
+  if (shared) { $("box").value = "Please help me answer this:\n\n" + shared.slice(0, 5500); autosize(); history.replaceState(null, "", location.pathname); $("box").focus(); }
+}
+
+/* ---------- alerts ---------- */
+function updateAlertState() {
+  const s = $("alertState");
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) { s.textContent = "Alerts need the app added to your home screen (iPhone) or a newer browser."; return; }
+  s.textContent = Notification.permission === "granted" ? "Alerts are on for ther phone." : Notification.permission === "denied" ? "Alerts are blocked in your phone settings." : "Get a buzz when an answer is ready.";
+}
+$("enableAlerts").onclick = async () => {
+  const s = $("alertState");
+  try {
+    const reg = await navigator.serviceWorker.ready; const perm = await Notification.requestPermission(); if (perm !== "granted") { updateAlertState(); return; }
+    const { publicKey } = await call({ action: "push_key" });
+    const pad = "=".repeat((4 - publicKey.length % 4) % 4); const raw = atob((publicKey + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    const key = Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    await call({ action: "push_subscribe", subscription: sub.toJSON() }); s.textContent = "Alerts are on for ther phone.";
+  } catch (e) { s.textContent = "Could not turn on alerts here. The green dot still works when the app is open."; }
+};
+
+
+/* ---------- voice: talk instead of type, and listen to an answer ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, baseText = "";
+if (SR) {
+  $("mic").classList.remove("hide");
+  $("mic").onclick = () => {
+    if (listening) { try { rec.stop(); } catch {} return; }
+    rec = new SR(); rec.lang = navigator.language || "en-US"; rec.interimResults = true; rec.continuous = false;
+    baseText = $("box").value ? $("box").value.replace(/\s+$/, "") + " " : "";
+    rec.onstart = () => { listening = true; $("mic").classList.add("on"); $("mic").setAttribute("aria-pressed", "true"); banner(""); };
+    rec.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; $("box").value = baseText + t; autosize(); };
+    rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") banner("Allow the microphone for this app to talk to me."); else if (e.error !== "no-speech" && e.error !== "aborted") banner("I could not hear that. Try again."); };
+    rec.onend = () => { listening = false; $("mic").classList.remove("on"); $("mic").setAttribute("aria-pressed", "false"); };
+    try { rec.start(); } catch {}
+  };
+}
+let speakingId = null;
+function plainForSpeech(a) { return String(a).replace(/===GRAPHIC (?:picture|gif)===\n?[\s\S]*?(?:\n?===END===|$)/gi, " I made a picture for you. ").replace(/===MEAL [^\n=]{1,80}===\n?[\s\S]*?(?:\n?===END===|$)/gi, " I worked out the numbers for that meal. ").replace(/===DOCUMENT [^\n=]{1,120}===\n?[\s\S]*?(?:\n?===END===|$)/gi, " I made a document for you. ").replace(/===DRAFT (email|text|letter)===\n?([\s\S]*?)\n?===END===/gi, " Here is the draft. $2 ").replace(/\*\*|`|#+ /g, "").replace(/\[([^\]]+)\]\(https?:[^)]+\)/g, "$1").replace(/https?:\/\/\S+/g, " link ").slice(0, 3500); }
+function toggleSpeak(t, btn) {
+  const ss = window.speechSynthesis; if (!ss) return;
+  if (speakingId === t.id) { ss.cancel(); speakingId = null; btn.textContent = "Listen"; return; }
+  ss.cancel(); document.querySelectorAll(".listen").forEach((b) => b.textContent = "Listen");
+  const u = new SpeechSynthesisUtterance(plainForSpeech(t.answer)); u.lang = navigator.language || "en-US";
+  u.onend = u.onerror = () => { if (speakingId === t.id) { speakingId = null; btn.textContent = "Listen"; } };
+  speakingId = t.id; btn.textContent = "Stop"; ss.speak(u);
+}
+
+
+/* ---------- photos and documents (shrunk / read on her phone, so they cost almost nothing) ---------- */
+const att = { images: [], doc: null, busy: 0 };
+const MAX_IMAGES = 3, DOC_CHARS = 14000;
+function trayPaint() {
+  const t = $("tray"); t.textContent = "";
+  const items = att.images.length + (att.doc ? 1 : 0) + att.busy;
+  t.classList.toggle("hide", !items);
+  att.images.forEach((im, i) => {
+    const c = document.createElement("div"); c.className = "tchip";
+    const img = document.createElement("img"); img.src = im.url; img.alt = "Photo " + (i + 1);
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "\u2715"; x.setAttribute("aria-label", "Remove photo " + (i + 1)); x.onclick = () => { att.images.splice(i, 1); trayPaint(); };
+    c.appendChild(img); c.appendChild(x); t.appendChild(c);
+  });
+  if (att.doc) {
+    const c = document.createElement("div"); c.className = "tchip doc";
+    const n = document.createElement("span"); n.textContent = "\uD83D\uDCCE " + att.doc.name; n.title = att.doc.name;
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "\u2715"; x.setAttribute("aria-label", "Remove " + att.doc.name); x.onclick = () => { att.doc = null; trayPaint(); };
+    c.appendChild(n); c.appendChild(x); t.appendChild(c);
+  }
+  if (att.busy) { const c = document.createElement("div"); c.className = "tchip doc"; c.innerHTML = '<span class="spin"></span><span>Getting it ready\u2026</span>'; t.appendChild(c); }
+}
+async function loadBitmap(file) {
+  try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch {}
+  try { return await createImageBitmap(file); } catch {}
+  return await new Promise((res, rej) => { const u = URL.createObjectURL(file); const i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => { URL.revokeObjectURL(u); rej(new Error("That photo could not be opened.")); }; i.src = u; });
+}
+// A phone photo is 3-8 MB. Shrunk to about 1000 pixels wide it is a few hundred KB, which is plenty to read a plate or a label.
+async function shrinkPhoto(file) {
+  const bmp = await loadBitmap(file); const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+  const sc = Math.min(1, 1024 / Math.max(w, h)); const cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+  const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch; const cx = cv.getContext("2d");
+  cx.fillStyle = "#fff"; cx.fillRect(0, 0, cw, ch); cx.drawImage(bmp, 0, 0, cw, ch);
+  let q = 0.76, url = cv.toDataURL("image/jpeg", q);
+  while (url.length > 640000 && q > 0.4) { q -= 0.1; url = cv.toDataURL("image/jpeg", q); }
+  return { type: "image/jpeg", data: url.split(",")[1], url };
+}
+let pdfJsP = null;
+function loadPdfJs() {
+  return pdfJsP || (pdfJsP = new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; res(window.pdfjsLib); };
+    s.onerror = () => { pdfJsP = null; rej(new Error("Could not load the PDF reader. Check your connection and try again.")); };
+    document.head.appendChild(s);
+  }));
+}
+async function pdfText(file) {
+  const lib = await loadPdfJs(); const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  let out = "";
+  for (let p = 1; p <= Math.min(pdf.numPages, 20) && out.length < DOC_CHARS; p++) {
+    const pg = await pdf.getPage(p); const tc = await pg.getTextContent();
+    out += "\n--- page " + p + " ---\n" + tc.items.map((i) => i.str).join(" ");
+  }
+  return out.replace(/[ \t]+/g, " ").trim();
+}
+async function addFiles(list) {
+  for (const f of Array.from(list || [])) {
+    att.busy++; trayPaint();
+    try {
+      const n = (f.name || "file").toLowerCase();
+      if (/^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/.test(n)) {
+        if (att.images.length >= MAX_IMAGES) throw new Error("You can send up to " + MAX_IMAGES + " photos at a time.");
+        att.images.push(await shrinkPhoto(f));
+      } else if (f.type === "application/pdf" || n.endsWith(".pdf")) {
+        if (f.size > 25e6) throw new Error("That PDF is too big. Try one under 25 MB.");
+        const text = await pdfText(f);
+        if (text.replace(/--- page \d+ ---/g, "").trim().length < 20) throw new Error("That PDF looks like a scan with no text in it. Take a photo of the pages instead.");
+        att.doc = { name: f.name || "document.pdf", text: text.slice(0, DOC_CHARS) };
+      } else if (/^text\//.test(f.type) || /\.(txt|md|csv|json)$/.test(n)) {
+        att.doc = { name: f.name || "notes.txt", text: (await f.text()).replace(/\u0000/g, "").trim().slice(0, DOC_CHARS) };
+        if (!att.doc.text) { att.doc = null; throw new Error("That file is empty."); }
+      } else throw new Error("I can read photos, PDFs and text files (.txt, .md, .csv). For a Word or Excel file, save it as a PDF or paste the text.");
+    } catch (e) { banner(e.message || "Could not add that file."); setTimeout(() => banner(""), 6000); }
+    att.busy--; trayPaint();
+  }
+}
+$("camBtn").onclick = () => $("fileCam").click();
+$("attBtn").onclick = () => $("filePick").click();
+$("fileCam").onchange = (e) => { addFiles(e.target.files); e.target.value = ""; };
+$("filePick").onchange = (e) => { addFiles(e.target.files); e.target.value = ""; };
+
+/* ---------- documents: ===DOCUMENT Title=== ... ===END=== become a PDF he can download ---------- */
+function parseDoc(body) {
+  const blocks = []; let list = null, table = null;
+  const flush = () => { list = null; table = null; };
+  for (const raw of String(body).split("\n")) {
+    const line = raw.trimEnd(); let m;
+    if (!line.trim()) { flush(); continue; }
+    if ((m = line.match(/^#\s+(.*)$/))) { flush(); blocks.push({ t: "h1", v: m[1] }); continue; }
+    if ((m = line.match(/^#{2,4}\s+(.*)$/))) { flush(); blocks.push({ t: "h2", v: m[1] }); continue; }
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      const cells = line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      if (cells.every((c) => /^:?-{2,}:?$/.test(c))) continue;
+      if (!table) { table = { t: "table", rows: [] }; blocks.push(table); }
+      table.rows.push(cells); list = null; continue;
+    }
+    if ((m = line.match(/^\s*[-*\u2022]\s+(.*)$/))) { table = null; if (!list || list.t !== "ul") { list = { t: "ul", items: [] }; blocks.push(list); } list.items.push(m[1]); continue; }
+    if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) { table = null; if (!list || list.t !== "ol") { list = { t: "ol", items: [] }; blocks.push(list); } list.items.push(m[1]); continue; }
+    flush(); blocks.push({ t: "p", v: line.trim() });
+  }
+  return blocks;
+}
+const plainMd = (s) => String(s).replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1").replace(/\[([^\]]+)\]\(https?:[^)]+\)/g, "$1");
+function docHtml(blocks) {
+  return blocks.map((b) => {
+    if (b.t === "h1") return "<h4>" + esc(plainMd(b.v)) + "</h4>";
+    if (b.t === "h2") return "<h5>" + esc(plainMd(b.v)) + "</h5>";
+    if (b.t === "p") return "<p>" + esc(plainMd(b.v)) + "</p>";
+    if (b.t === "ul" || b.t === "ol") return "<" + b.t + ">" + b.items.map((i) => "<li>" + esc(plainMd(i)) + "</li>").join("") + "</" + b.t + ">";
+    if (b.t === "table") return '<div class="tw"><table>' + b.rows.map((r, i) => "<tr>" + r.map((c) => (i === 0 ? "<th>" : "<td>") + esc(plainMd(c)) + (i === 0 ? "</th>" : "</td>")).join("") + "</tr>").join("") + "</table></div>";
+    return "";
+  }).join("");
+}
+// jsPDF's built-in fonts only draw Western characters; swap or drop the rest so nothing prints as junk.
+function pdfSafe(s) {
+  return plainMd(s).replace(/\u2265/g, ">=").replace(/\u2264/g, "<=").replace(/\u2192/g, "->").replace(/\u2248/g, "~").replace(/[\u2212\u2010\u2011]/g, "-").replace(/[\u2713\u2714\u2705]/g, "+").replace(/\u00A0/g, " ")
+    .replace(/[^\x09\x0A\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC\u2122]/g, "");
+}
+let jsPdfP = null;
+function loadJsPdf() {
+  return jsPdfP || (jsPdfP = new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    s.onload = () => res(window.jspdf.jsPDF); s.onerror = () => { jsPdfP = null; rej(new Error("Could not load the PDF maker. Check your connection and try again.")); };
+    document.head.appendChild(s);
+  }));
+}
+async function makePdf(title, body) {
+  const JsPDF = await loadJsPdf(); const doc = new JsPDF({ unit: "pt", format: "letter" });
+  const W = 612, H = 792, M = 54, CW = W - 2 * M; let y = M;
+  const need = (h) => { if (y + h > H - 60) { doc.addPage(); y = M; } };
+  const para = (txt, size, style, indent = 0, gap = 6, color = 20) => {
+    doc.setFont("helvetica", style); doc.setFontSize(size); doc.setTextColor(color);
+    for (const ln of doc.splitTextToSize(pdfSafe(txt), CW - indent)) { need(size * 1.4); doc.text(ln, M + indent, y + size); y += size * 1.4; }
+    y += gap;
+  };
+  para(title, 20, "bold", 0, 2, 25);
+  para("Prepared " + new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) + " with Tatiana", 9, "normal", 0, 12, 110);
+  doc.setDrawColor(200); doc.line(M, y - 6, W - M, y - 6); y += 4;
+  for (const b of parseDoc(body)) {
+    if (b.t === "h1") { y += 4; para(b.v, 15, "bold", 0, 4, 25); }
+    else if (b.t === "h2") { y += 2; para(b.v, 12, "bold", 0, 3, 40); }
+    else if (b.t === "p") para(b.v, 10.5, "normal", 0, 6);
+    else if (b.t === "ul" || b.t === "ol") {
+      b.items.forEach((it, i) => {
+        const mark = b.t === "ul" ? "\u2022" : (i + 1) + ".";
+        doc.setFont("helvetica", "normal"); doc.setFontSize(10.5); doc.setTextColor(20);
+        const lines = doc.splitTextToSize(pdfSafe(it), CW - 20);
+        lines.forEach((ln, k) => { need(14); if (k === 0) doc.text(mark, M + 4, y + 10.5); doc.text(ln, M + 20, y + 10.5); y += 14; });
+        y += 1;
+      });
+      y += 5;
+    } else if (b.t === "table") {
+      const cols = Math.max(...b.rows.map((r) => r.length)); const widths = [];
+      const len = Array.from({ length: cols }, (_, c) => Math.min(40, Math.max(6, ...b.rows.map((r) => pdfSafe(r[c] || "").length))));
+      const total = len.reduce((a, c) => a + c, 0); len.forEach((l) => widths.push(Math.max(46, (l / total) * CW)));
+      const k = CW / widths.reduce((a, c) => a + c, 0); for (let i = 0; i < widths.length; i++) widths[i] *= k;
+      b.rows.forEach((r, ri) => {
+        doc.setFont("helvetica", ri === 0 ? "bold" : "normal"); doc.setFontSize(9.5);
+        const cells = widths.map((w, c) => doc.splitTextToSize(pdfSafe(r[c] || ""), w - 8)); const rh = Math.max(...cells.map((l) => l.length)) * 12 + 8;
+        need(rh);
+        if (ri === 0) { doc.setFillColor(232, 238, 247); doc.rect(M, y, CW, rh, "F"); }
+        let x = M; doc.setTextColor(20); doc.setDrawColor(190);
+        cells.forEach((lines, c) => { doc.rect(x, y, widths[c], rh); lines.forEach((ln, li) => doc.text(ln, x + 4, y + 14 + li * 12 - 3)); x += widths[c]; });
+        y += rh;
+      });
+      y += 10;
+    }
+  }
+  const pages = doc.getNumberOfPages();
+  for (let p = 1; p <= pages; p++) {
+    doc.setPage(p); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(120);
+    doc.text("Educational information, not medical, nutrition or legal advice. Check it with a licensed professional.", M, H - 36);
+    doc.text("Page " + p + " of " + pages, W - M, H - 36, { align: "right" });
+  }
+  return doc;
+}
+function docCard(title, body) {
+  const el = document.createElement("div"); el.className = "draft docbox";
+  el.innerHTML = '<div class="dh">Document \u00B7 PDF</div><div class="dtitle"></div><div class="docprev" tabindex="0"></div><div class="da"></div>';
+  el.querySelector(".dtitle").textContent = title; const prev = el.querySelector(".docprev"); prev.innerHTML = docHtml(parseDoc(body));
+  const da = el.querySelector(".da");
+  const add = (txt, fn, main) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; if (main) b.className = "main"; b.onclick = fn; da.appendChild(b); return b; };
+  const dl = add("Download PDF", async () => {
+    const old = dl.textContent; dl.disabled = true; dl.textContent = "Making your PDF\u2026";
+    try { const d = await makePdf(title, body); d.save((title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "document") + ".pdf"); dl.textContent = "Saved"; setTimeout(() => { dl.textContent = old; }, 2500); }
+    catch (e) { dl.textContent = old; banner(e.message || "Could not make the PDF."); setTimeout(() => banner(""), 6000); }
+    dl.disabled = false;
+  }, true);
+  const cp = add("Copy text", async () => { try { await navigator.clipboard.writeText(title + "\n\n" + plainMd(body)); cp.textContent = "Copied"; } catch { cp.textContent = "Press and hold to copy"; } setTimeout(() => { cp.textContent = "Copy text"; }, 2000); });
+  const more = add("Show all", () => { const open = prev.classList.toggle("open"); more.textContent = open ? "Show less" : "Show all"; });
+  return el;
+}
+
+/* ---------- calculators (all on her phone; nothing is sent anywhere) ---------- */
+const num = (id) => { const v = parseFloat(String($(id).value).replace(",", ".")); return Number.isFinite(v) ? v : NaN; };
+const r0 = (n) => Math.round(n).toLocaleString("en-US");
+const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+let calcSend = "";
+function calcOut(html, sendText) { const o = $("calcOut"); o.innerHTML = html; calcSend = sendText || ""; $("calcSend").classList.toggle("hide", !sendText); }
+function calcTab(name) {
+  if (!["task", "cal", "bud", "conv", "fast", "log", "ppl", "make"].includes(name)) name = "task";
+  for (const t of ["task", "cal", "bud", "conv", "fast", "log", "ppl", "make"]) { $("tab_" + t).setAttribute("aria-selected", String(t === name)); $("pane_" + t).classList.toggle("hide", t !== name); }
+  clearInterval(fastTimer); calcOut("", ""); try { localStorage.setItem("tatCalcTab", name); } catch {}
+  if (name === "task") renderTasks(); else if (name === "fast") renderFast(); else if (name === "log") renderLog(); else if (name === "ppl") renderPpl(); else if (name === "make") renderMake();
+}
+function runCalories() {
+  const sex = $("c_sex").value, age = num("c_age"), us = $("c_units").value === "us";
+  let kg = num("c_wt"), cm = num("c_ht");
+  if (us) { kg = kg * 0.45359237; cm = (num("c_ft") * 12 + (num("c_in") || 0)) * 2.54; }
+  if (![age, kg, cm].every((n) => Number.isFinite(n) && n > 0) || age < 15 || age > 100) return calcOut("<p class='cerr'>Fill in age (15 to 100), weight and height.</p>");
+  const bmr = 10 * kg + 6.25 * cm - 5 * age + (sex === "m" ? 5 : -161);
+  const tdee = bmr * parseFloat($("c_act").value); const adj = parseInt($("c_goal").value, 10);
+  let target = tdee + adj; const floor = sex === "m" ? 1500 : 1200; const low = target < floor;
+  const pk = parseFloat($("c_pro").value); const protein = pk * kg; const fat = (target * 0.27) / 9; const carbs = Math.max(0, (target - protein * 4 - fat * 9) / 4);
+  const goalTxt = $("c_goal").options[$("c_goal").selectedIndex].text;
+  const html = "<table class='ct'><tr><th>Resting energy (BMR)</th><td>" + r0(bmr) + " kcal</td></tr><tr><th>Daily needs (TDEE)</th><td>" + r0(tdee) + " kcal</td></tr><tr><th>Target (" + esc(goalTxt) + ")</th><td><b>" + r0(target) + " kcal</b></td></tr>" +
+    "<tr><th>Protein</th><td>" + r0(protein) + " g (" + r0(protein * 4) + " kcal)</td></tr><tr><th>Fat (about 27%)</th><td>" + r0(fat) + " g (" + r0(fat * 9) + " kcal)</td></tr><tr><th>Carbs (the rest)</th><td>" + r0(carbs) + " g (" + r0(carbs * 4) + " kcal)</td></tr>" +
+    "<tr><th>Fiber to aim for</th><td>about " + r0((target / 1000) * 14) + " g</td></tr></table>" +
+    (low ? "<p class='cwarn'>This target is under the usual minimum (" + floor + " kcal). Do not plan this without a clinician.</p>" : "") +
+    "<p class='cnote'>Mifflin-St Jeor estimate. A starting point, not a prescription: real needs vary by 10 to 20 percent.</p>";
+  calcOut(html, "My calculator numbers: " + (sex === "m" ? "male" : "female") + ", " + age + ", " + Math.round(kg) + " kg, " + Math.round(cm) + " cm. BMR " + r0(bmr) + ", daily needs " + r0(tdee) + " kcal, target " + r0(target) + " kcal (" + goalTxt + "). Protein " + r0(protein) + " g, fat " + r0(fat) + " g, carbs " + r0(carbs) + " g. Please build a plan from this.");
+}
+function runBudget() {
+  const inc = num("b_inc"); if (!(inc > 0)) return calcOut("<p class='cerr'>Enter your monthly take-home pay first.</p>");
+  const cats = [["b_rent", "Rent or mortgage"], ["b_util", "Utilities"], ["b_phone", "Phone and internet"], ["b_trans", "Transport"], ["b_food", "Groceries"], ["b_ins", "Insurance"], ["b_debt", "Debt payments"], ["b_other", "Everything else"]];
+  let spent = 0; const rows = cats.map(([id, n]) => { const v = num(id) || 0; spent += v; return [n, v]; });
+  const left = inc - spent; const people = Math.max(1, num("b_ppl") || 1), meals = Math.max(1, num("b_meals") || 3); const food = num("b_food") || 0;
+  const perMeal = food / 4.33 / 7 / meals / people;
+  const html = "<table class='ct'>" + rows.filter((r) => r[1] > 0).map((r) => "<tr><th>" + r[0] + "</th><td>" + money(r[1]) + " <small>" + Math.round((r[1] / inc) * 100) + "%</small></td></tr>").join("") +
+    "<tr><th>Total spending</th><td><b>" + money(spent) + "</b> <small>" + Math.round((spent / inc) * 100) + "%</small></td></tr><tr><th>Left over</th><td><b class='" + (left < 0 ? "cerr" : "") + "'>" + money(left) + "</b></td></tr>" +
+    (food > 0 ? "<tr><th>Groceries per week</th><td>" + money(food / 4.33) + "</td></tr><tr><th>Per meal per person</th><td>" + "$" + perMeal.toFixed(2) + "</td></tr>" : "") + "</table>" +
+    "<p class='cnote'>A common rule of thumb is 50% needs, 30% wants, 20% savings and debt: for your pay that is " + money(inc * 0.5) + ", " + money(inc * 0.3) + " and " + money(inc * 0.2) + ".</p>" +
+    (left < 0 ? "<p class='cwarn'>You are spending " + money(-left) + " more than you take in each month.</p>" : "");
+  calcOut(html, "My monthly budget: take-home " + money(inc) + ". " + rows.filter((r) => r[1] > 0).map((r) => r[0] + " " + money(r[1])).join(", ") + ". Left over " + money(left) + ". Groceries " + money(food) + " a month for " + people + " person(s), " + meals + " meals a day. Please build me a budget plan and a cheaper grocery plan.");
+}
+const CONV = {
+  Volume: { base: "ml", u: { "teaspoon": 4.92892, "tablespoon": 14.7868, "fluid ounce": 29.5735, "cup": 236.588, "pint": 473.176, "quart": 946.353, "gallon": 3785.41, "milliliter": 1, "liter": 1000 } },
+  Weight: { base: "g", u: { "ounce": 28.3495, "pound": 453.592, "gram": 1, "kilogram": 1000 } },
+  Length: { base: "cm", u: { "inch": 2.54, "foot": 30.48, "centimeter": 1, "meter": 100 } },
+  Temperature: { u: { "Fahrenheit": 1, "Celsius": 1 } },
+};
+function fillConv() {
+  const cat = $("v_cat").value; const names = Object.keys(CONV[cat].u);
+  for (const id of ["v_from", "v_to"]) { $(id).innerHTML = names.map((n) => "<option>" + esc(n) + "</option>").join(""); }
+  $("v_to").selectedIndex = Math.min(1, names.length - 1);
+}
+function runConv() {
+  const cat = $("v_cat").value, x = num("v_val"), a = $("v_from").value, b = $("v_to").value; if (!Number.isFinite(x)) return calcOut("<p class='cerr'>Enter a number.</p>");
+  let res;
+  if (cat === "Temperature") res = a === b ? x : a === "Fahrenheit" ? (x - 32) * 5 / 9 : x * 9 / 5 + 32;
+  else res = (x * CONV[cat].u[a]) / CONV[cat].u[b];
+  const out = Math.abs(res) >= 100 ? res.toFixed(0) : Math.abs(res) >= 10 ? res.toFixed(1) : res.toFixed(2);
+  calcOut("<p class='cbig'>" + esc(String(x)) + " " + esc(a) + " = <b>" + out + " " + esc(b) + "</b></p>", "");
+}
+const calcOpen = () => { $("calc").classList.remove("hide"); closeSide(); calcTab((() => { try { return localStorage.getItem("tatCalcTab"); } catch { return null; } })() || "task"); $("calcClose").focus(); };
+const calcClose = () => { $("calc").classList.add("hide"); clearInterval(fastTimer); };
+$("openCalc").onclick = calcOpen; $("calcClose").onclick = calcClose;
+$("calc").addEventListener("click", (e) => { if (e.target === $("calc")) calcClose(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("calc").classList.contains("hide")) calcClose(); });
+for (const t of ["task", "cal", "bud", "conv", "fast", "log", "ppl", "make"]) $("tab_" + t).onclick = () => calcTab(t);
+$("c_units").onchange = () => { const us = $("c_units").value === "us"; $("c_us").classList.toggle("hide", !us); $("c_metric").classList.toggle("hide", us); $("c_wt_l").textContent = us ? "Weight (lb)" : "Weight (kg)"; };
+$("runCal").onclick = runCalories; $("runBud").onclick = runBudget; $("runConv").onclick = runConv;
+$("v_cat").onchange = () => { fillConv(); calcOut("", ""); }; fillConv();
+$("calcSend").onclick = () => { $("box").value = calcSend; autosize(); calcClose(); $("box").focus(); };
+
+
+/* ---------- phone book, fasting timer, food log (saved on the server under his own login) ---------- */
+let contacts = [], contactsP = null;
+let health = { fast: null, history: [], log: {}, targets: { kcal: 0, protein: 0 } }, healthP = null, healthOk = false, saveT = 0, fastTimer = 0;
+const CAN_PICK = "contacts" in navigator && "ContactsManager" in window;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const smsLink = (num, body) => "sms:" + (num || "") + (isIOS ? "&" : "?") + "body=" + encodeURIComponent(body);
+function resetPersonal() { tasks = []; tasksOk = false; tasksP = null; contacts = []; contactsP = null; health = { fast: null, history: [], log: {}, targets: { kcal: 0, protein: 0 } }; healthP = null; healthOk = false; clearInterval(fastTimer); clearTimeout(saveT); }
+function ensureContacts() { return contactsP || (contactsP = call({ action: "contacts_get" }).then((r) => { contacts = Array.isArray(r.contacts) ? r.contacts : []; }).catch(() => { contactsP = null; })); }
+function ensureHealth() {
+  return healthP || (healthP = call({ action: "health_get" }).then((r) => {
+    const h = r.health || {}; health = { fast: h.fast || null, history: Array.isArray(h.history) ? h.history : [], log: h.log && typeof h.log === "object" ? h.log : {}, targets: h.targets || { kcal: 0, protein: 0 } }; healthOk = true;
+  }).catch(() => { healthP = null; healthOk = false; }));
+}
+function saveHealth() { clearTimeout(saveT); saveT = setTimeout(async () => { if (!healthOk) return; try { await call({ action: "health_set", health }); } catch {} }, 500); }
+const pad2 = (n) => String(n).padStart(2, "0");
+const dayKey = (off) => { const d = new Date(); d.setDate(d.getDate() - (off || 0)); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); };
+const toLocalInput = (ms) => { const d = new Date(ms); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + "T" + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); };
+const hms = (ms) => { const t = Math.floor(Math.max(0, ms) / 1000); return Math.floor(t / 3600) + ":" + pad2(Math.floor((t % 3600) / 60)) + ":" + pad2(t % 60); };
+const hm = (ms) => { const t = Math.floor(Math.max(0, ms) / 60000); return Math.floor(t / 60) + "h " + pad2(t % 60) + "m"; };
+const newId = () => Math.random().toString(36).slice(2, 8);
+const toolMsg = (el, html) => { el.innerHTML = html; };
+
+/* fasting */
+const PLANS = [["12:12", 12], ["14:10", 14], ["16:8", 16], ["18:6", 18], ["20:4", 20], ["One meal a day (about 23 hours)", 23], ["24 hours", 24]];
+function renderFast() {
+  const el = $("pane_fast"); clearInterval(fastTimer);
+  if (!healthOk) { toolMsg(el, "<p class='tnote'>Loading your timer...</p>"); ensureHealth().then(() => { if (!$("pane_fast").classList.contains("hide")) { healthOk ? renderFast() : toolMsg(el, "<p class='cerr'>Could not load your timer. Check your connection and reopen Tools.</p>"); } }); return; }
+  const f = health.fast;
+  let h = "";
+  if (f) {
+    h += "<h3>" + esc(f.label || (f.goal + " hour fast")) + " in progress</h3><div class='big' id='fTime'>0:00:00</div><div class='bar'><i id='fBar' style='width:0%'></i></div><p class='tnote' id='fLeft'></p>" +
+      "<div class='trow'><label style='flex:1 1 100%;font-size:13px;color:var(--muted)'>Started at<input id='fStart' type='datetime-local' value='" + toLocalInput(f.start) + "' max='" + toLocalInput(Date.now()) + "' style='width:100%'></label>" +
+      "<button class='sm' id='fSave' type='button'>Save start time</button><button class='sm main' id='fEnd' type='button'>End fast</button></div>" +
+      "<button class='sm' id='fAsk' type='button'>Ask: did something break my fast?</button>";
+  } else {
+    h += "<h3>Start a fast</h3><div class='trow'><select id='fPlan' aria-label='Fasting plan'>" + PLANS.map((p, i) => "<option value='" + i + "'" + (p[0] === "16:8" ? " selected" : "") + ">" + esc(p[0]) + "</option>").join("") + "<option value='c'>Custom hours</option></select>" +
+      "<input id='fCustom' class='hide' type='number' inputmode='numeric' min='1' max='96' placeholder='Hours' aria-label='Custom hours'></div>" +
+      "<button class='sm main' id='fStartBtn' type='button'>Start now</button>";
+  }
+  const hist = health.history.slice(-7).reverse();
+  if (hist.length) h += "<h3>Recent fasts</h3><div class='items'>" + hist.map((x) => { const dur = x.end - x.start; const met = dur >= x.goal * 3600e3; return "<div class='item'><span>" + esc(new Date(x.start).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })) + "<small>" + esc(x.label || x.goal + " hours") + ": " + hm(dur) + (met ? " (goal reached)" : " (ended early)") + "</small></span></div>"; }).join("") + "</div>";
+  h += "<p class='tnote'>This is a timer, not medical advice. Fasting is not for everyone. Skip it if you are under 18, pregnant, have a history of disordered eating, or take medicine for diabetes or blood pressure, unless a doctor says it is fine. Stop if you feel faint or unwell.</p>";
+  el.innerHTML = h;
+  if (f) {
+    const paint = () => {
+      if ($("calc").classList.contains("hide") || $("pane_fast").classList.contains("hide") || !$("fTime")) { clearInterval(fastTimer); return; }
+      const el2 = Date.now() - f.start, goal = f.goal * 3600e3;
+      $("fTime").textContent = hms(el2); $("fBar").style.width = Math.min(100, (el2 / goal) * 100).toFixed(1) + "%";
+      $("fLeft").textContent = el2 >= goal ? "Goal of " + f.goal + " hours reached. You can keep going or end the fast." : hm(goal - el2) + " left to reach your " + f.goal + " hour goal.";
+    };
+    paint(); fastTimer = setInterval(paint, 1000);
+    $("fSave").onclick = () => { const v = new Date($("fStart").value).getTime(); if (!Number.isFinite(v) || v > Date.now() || Date.now() - v > 96 * 3600e3) { $("fLeft").textContent = "Pick a start time in the past, within the last 4 days."; return; } f.start = v; saveHealth(); renderFast(); };
+    $("fEnd").onclick = () => { health.history.push({ start: f.start, end: Date.now(), goal: f.goal, label: f.label }); health.history = health.history.slice(-60); health.fast = null; saveHealth(); renderFast(); };
+    $("fAsk").onclick = () => { calcClose(); $("box").value = "I am on hour " + Math.floor((Date.now() - f.start) / 3600e3) + " of a " + f.goal + " hour fast. Did this break my fast: "; autosize(); $("box").focus(); };
+  } else {
+    $("fPlan").onchange = () => $("fCustom").classList.toggle("hide", $("fPlan").value !== "c");
+    $("fStartBtn").onclick = () => {
+      let goal, label; if ($("fPlan").value === "c") { goal = parseInt($("fCustom").value, 10); if (!(goal >= 1 && goal <= 96)) { $("fCustom").focus(); return; } label = goal + " hour fast"; } else { const pl = PLANS[parseInt($("fPlan").value, 10)]; goal = pl[1]; label = pl[0]; }
+      health.fast = { start: Date.now(), goal, label }; saveHealth(); renderFast();
+    };
+  }
+}
+
+/* food log */
+let logDay = 0;
+const entryTotals = (arr) => arr.reduce((a, e) => ({ kcal: a.kcal + (e.kcal || 0), p: a.p + (e.p || 0), c: a.c + (e.c || 0), f: a.f + (e.f || 0), fi: a.fi + (e.fi || 0) }), { kcal: 0, p: 0, c: 0, f: 0, fi: 0 });
+function addEntry(day, e) { const k = dayKey(day); const list = health.log[k] || (health.log[k] = []); if (list.length >= 40) return false; list.push(e); const keys = Object.keys(health.log).sort(); while (keys.length > 45) delete health.log[keys.shift()]; saveHealth(); return true; }
+function renderLog() {
+  const el = $("pane_log");
+  if (!healthOk) { toolMsg(el, "<p class='tnote'>Loading your log...</p>"); ensureHealth().then(() => { if (!$("pane_log").classList.contains("hide")) { healthOk ? renderLog() : toolMsg(el, "<p class='cerr'>Could not load your log. Check your connection and reopen Tools.</p>"); } }); return; }
+  const k = dayKey(logDay), list = health.log[k] || [], t = entryTotals(list), tg = health.targets || {};
+  const label = logDay === 0 ? "Today" : logDay === 1 ? "Yesterday" : k;
+  const bar = (v, goal, unit) => goal > 0 ? "<div class='bar' aria-hidden='true'><i style='width:" + Math.min(100, (v / goal) * 100).toFixed(0) + "%'></i></div><p class='tnote'>" + r0(v) + " of " + r0(goal) + " " + unit + (v > goal ? " (over by " + r0(v - goal) + ")" : "") + "</p>" : "";
+  let h = "<div class='trow'><button class='sm' id='lPrev' type='button' aria-label='Previous day'>&#9664;</button><b style='flex:2;text-align:center'>" + esc(label) + "</b><button class='sm' id='lNext' type='button' aria-label='Next day'" + (logDay === 0 ? " disabled" : "") + ">&#9654;</button></div>" +
+    "<div class='big'>" + r0(t.kcal) + " <small style='font-size:14px;font-weight:400'>kcal</small></div>" + bar(t.kcal, tg.kcal, "kcal") + bar(t.p, tg.protein, "g protein") +
+    "<p class='tnote'>Protein " + r0(t.p) + " g, carbs " + r0(t.c) + " g, fat " + r0(t.f) + " g, fiber " + r0(t.fi) + " g</p>" +
+    "<div class='items'>" + (list.length ? list.map((e) => "<div class='item'><span>" + esc(e.t) + "<small>" + r0(e.kcal || 0) + " kcal" + (e.p ? ", " + r0(e.p) + " g protein" : "") + "</small></span><button type='button' data-del='" + esc(e.id) + "' aria-label='Remove " + esc(e.t) + "'>&#10005;</button></div>").join("") : "<p class='tnote'>Nothing logged for this day yet.</p>") + "</div>" +
+    "<button class='sm main' id='lPhoto' type='button'>Estimate a meal from a photo</button>" +
+    "<h3>Add food yourself</h3><div class='trow'><input id='lName' placeholder='What did you eat?' maxlength='80' style='flex:1 1 100%' aria-label='Food name'><input id='lKcal' type='number' inputmode='decimal' placeholder='kcal' aria-label='Calories' style='flex:1 1 30%'><input id='lPro' type='number' inputmode='decimal' placeholder='protein g' aria-label='Protein grams' style='flex:1 1 30%'><button class='sm main' id='lAdd' type='button'>Add</button></div>" +
+    "<h3>My daily targets</h3><div class='trow'><input id='tKcal' type='number' inputmode='numeric' placeholder='kcal' value='" + (tg.kcal || "") + "' aria-label='Daily calories target'><input id='tPro' type='number' inputmode='numeric' placeholder='protein g' value='" + (tg.protein || "") + "' aria-label='Daily protein target'><button class='sm' id='tSave' type='button'>Save</button></div>" +
+    "<p class='tnote'>Photo estimates are ranges. They are good for trends, not for exact counts. Use the Calories tab to work out targets.</p><p class='cerr' id='lErr' role='status'></p>";
+  el.innerHTML = h;
+  $("lPrev").onclick = () => { if (logDay < 44) { logDay++; renderLog(); } }; $("lNext").onclick = () => { if (logDay > 0) { logDay--; renderLog(); } };
+  el.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => { health.log[k] = (health.log[k] || []).filter((e) => e.id !== b.dataset.del); if (!health.log[k].length) delete health.log[k]; saveHealth(); renderLog(); });
+  $("lAdd").onclick = () => { const name = $("lName").value.trim(), kcal = parseFloat($("lKcal").value); if (!name || !Number.isFinite(kcal) || kcal < 0) { $("lErr").textContent = "Add a name and the calories."; return; } const pr = parseFloat($("lPro").value); if (!addEntry(logDay, { id: newId(), t: name.slice(0, 80), kcal: Math.round(kcal), p: Number.isFinite(pr) ? Math.round(pr) : 0, c: 0, f: 0, fi: 0 })) { $("lErr").textContent = "That day is full (40 entries)."; return; } renderLog(); };
+  $("tSave").onclick = () => { health.targets = { kcal: Math.max(0, parseInt($("tKcal").value, 10) || 0), protein: Math.max(0, parseInt($("tPro").value, 10) || 0) }; saveHealth(); renderLog(); };
+  $("lPhoto").onclick = () => { calcClose(); $("box").value = "Estimate this meal (calories, protein, carbs, fat, fiber as ranges) and give me a meal card. "; autosize(); $("camBtn").click(); };
+}
+
+/* meal card from the assistant: ===MEAL name=== kcal: 520-680 ... */
+function mealCard(title, body) {
+  const f = {}; for (const line of body.split("\n")) { const m = line.match(/^\s*(kcal|protein_g|carbs_g|fat_g|fiber_g|note)\s*:\s*(.+)$/i); if (m) f[m[1].toLowerCase()] = m[2].trim(); }
+  const rng = (v) => { const m = String(v || "").match(/(\d+(?:\.\d+)?)\s*(?:-|to|\u2013)\s*(\d+(?:\.\d+)?)/i); if (m) { const lo = +m[1], hi = +m[2]; return { txt: r0(lo) + " to " + r0(hi), mid: (lo + hi) / 2 }; } const n = String(v || "").match(/(\d+(?:\.\d+)?)/); return n ? { txt: r0(+n[1]), mid: +n[1] } : { txt: "?", mid: 0 }; };
+  const k = rng(f.kcal), p = rng(f.protein_g), c = rng(f.carbs_g), fa = rng(f.fat_g), fi = rng(f.fiber_g);
+  const el = document.createElement("div"); el.className = "meal";
+  el.innerHTML = "<div class='dh'>Meal estimate: " + esc(title) + "</div><table><tr><th>Calories</th><td><b>" + k.txt + " kcal</b></td></tr><tr><th>Protein</th><td>" + p.txt + " g</td></tr><tr><th>Carbs</th><td>" + c.txt + " g</td></tr><tr><th>Fat</th><td>" + fa.txt + " g</td></tr><tr><th>Fiber</th><td>" + fi.txt + " g</td></tr></table>" +
+    (f.note ? "<p class='tnote' style='padding:8px 12px 0'>" + esc(f.note) + "</p>" : "") + "<p class='tnote' style='padding:6px 12px 0'>An estimate from a picture or description. Real amounts vary.</p><div class='da'></div>";
+  const da = el.querySelector(".da");
+  const add = document.createElement("button"); add.type = "button"; add.className = "main"; add.textContent = "Add to today's log (about " + r0(k.mid) + " kcal)";
+  add.onclick = async () => {
+    add.disabled = true; await ensureHealth();
+    if (!healthOk) { add.textContent = "Could not save. Try again"; add.disabled = false; return; }
+    const ok = addEntry(0, { id: newId(), t: title.slice(0, 80), kcal: Math.round(k.mid), p: Math.round(p.mid), c: Math.round(c.mid), f: Math.round(fa.mid), fi: Math.round(fi.mid) });
+    add.textContent = ok ? "Added to today" : "Today's log is full"; if (!ok) add.disabled = false;
+  };
+  da.appendChild(add); return el;
+}
+
+/* phone book */
+function renderPpl() {
+  const el = $("pane_ppl"); toolMsg(el, "<p class='tnote'>Loading...</p>");
+  ensureContacts().then(() => {
+    if ($("pane_ppl").classList.contains("hide")) return;
+    const show = (err) => {
+      el.innerHTML = "<h3>People you text</h3><div class='items'>" + (contacts.length ? contacts.map((c, i) => "<div class='item'><span>" + esc(c.name) + "<small>" + esc(c.phone) + "</small></span><button type='button' data-i='" + i + "' aria-label='Remove " + esc(c.name) + "'>&#10005;</button></div>").join("") : "<p class='tnote'>No one yet.</p>") + "</div>" +
+        "<h3>Add someone</h3><div class='trow'><input id='pName' placeholder='Name' maxlength='40' aria-label='Name'><input id='pPhone' type='tel' inputmode='tel' placeholder='Phone number' aria-label='Phone number'><button class='sm main' id='pAdd' type='button'>Add</button></div>" +
+        (CAN_PICK ? "<button class='sm main' id='pPick' type='button'>Pick people from my phone's contacts</button>" : "<p class='tnote'>Ther phone does not let a website read your contacts (iPhones never do). Add people above, or paste a list below.</p>") +
+        "<h3>Paste several at once</h3><textarea id='pBulk' rows='4' placeholder='One per line, like:&#10;Mom 415 555 1234&#10;Foreman Mike, 925-555-0142' aria-label='Paste several people' style='width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px'></textarea><button class='sm' id='pBulkAdd' type='button'>Add these</button>" +
+        "<p class='tnote'>Say it like: text Mom that I am running late. The assistant writes the message, then you tap Open in Messages and it opens already addressed to them. You still tap send yourself, because a web app cannot send or save texts on its own. The assistant only ever sees the names. The numbers stay in your account.</p><p class='cerr' role='status'>" + esc(err || "") + "</p>";
+      el.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => save(contacts.filter((_, i) => i !== +b.dataset.i)));
+      if (CAN_PICK) $("pPick").onclick = async () => {
+        try {
+          const picked = await navigator.contacts.select(["name", "tel"], { multiple: true });
+          const list = contacts.slice(); let added = 0;
+          for (const c of picked) { const name = String((c.name && c.name[0]) || "").trim().slice(0, 40), tel = String((c.tel && c.tel[0]) || "").trim(); if (!name || !tel || list.some((x) => x.name.toLowerCase() === name.toLowerCase())) continue; list.push({ name, phone: tel }); added++; }
+          if (!added) return show("Nothing new to add (no number, or already in the book).");
+          save(list, true);
+        } catch (e) { show(e && e.name === "AbortError" ? "" : "Could not open your contacts."); }
+      };
+      $("pBulkAdd").onclick = () => {
+        const list = contacts.slice(); let added = 0;
+        for (const line of $("pBulk").value.split("\n")) { const m = line.trim().match(/^(.*?)[\s,:;\-\u2013]+(\+?[\d][\d\s().\-]{6,})$/); if (!m) continue; const name = m[1].trim().slice(0, 40); if (!name || list.some((x) => x.name.toLowerCase() === name.toLowerCase())) continue; list.push({ name, phone: m[2].trim() }); added++; }
+        if (!added) return show("I could not read a name and number on any line. Try: Mom 415 555 1234");
+        save(list, true);
+      };
+      $("pAdd").onclick = () => { const name = $("pName").value.trim(), phone = $("pPhone").value.trim(); if (!name || !phone) return show("Add a name and a phone number."); save(contacts.concat([{ name, phone }]), true); };
+    };
+    const save = async (list, adding) => { try { const r = await call({ action: "contacts_set", contacts: list }); if (adding && (r.contacts || []).length <= contacts.length) { return show("Nothing was added. Check the number and that the name is new."); } contacts = r.contacts || []; sig = ""; tick(true); show(""); } catch (e) { show(String(e.message || "Could not save.")); } };
+    show("");
+  });
+}
+
+
+/* ---------- Tasks (her own list, saved on the server under her login; Tatiana can add to it and sees the open ones) ---------- */
+let tasks = [], tasksOk = false, tasksP = null;
+function ensureTasks() { return tasksP || (tasksP = call({ action: "tasks_get" }).then((r) => { tasks = Array.isArray(r.tasks) ? r.tasks : []; tasksOk = true; }).catch(() => { tasksP = null; tasksOk = false; })); }
+async function saveTasks(list) { const r = await call({ action: "tasks_set", tasks: list }); tasks = r.tasks || []; return tasks; }
+function renderTasks() {
+  const el = $("pane_task"); toolMsg(el, "<p class='tnote'>Loading your tasks...</p>");
+  ensureTasks().then(() => {
+    if ($("pane_task").classList.contains("hide")) return;
+    if (!tasksOk) return toolMsg(el, "<p class='cerr'>Could not load your tasks. Check your connection and reopen Tools.</p>");
+    const show = (err) => {
+      const open = tasks.filter((t) => !t.done), done = tasks.filter((t) => t.done).slice(-8).reverse();
+      const row = (t) => "<div class='item" + (t.done ? " done" : "") + "'><label class='tk'><input type='checkbox' data-k='" + esc(t.id) + "'" + (t.done ? " checked" : "") + " aria-label='" + esc(t.title) + "'><span>" + esc(t.title) + (t.due ? "<small>Due " + esc(t.due) + "</small>" : "") + "</span></label><button type='button' data-d='" + esc(t.id) + "' aria-label='Delete " + esc(t.title) + "'>&#10005;</button></div>";
+      el.innerHTML = "<h3>Open (" + open.length + ")</h3><div class='items'>" + (open.length ? open.map(row).join("") : "<p class='tnote'>Nothing open. Add a task below, or ask Tatiana to add one.</p>") + "</div>" +
+        "<h3>Add a task</h3><div class='trow'><input id='tTitle' placeholder='What needs doing' maxlength='160' aria-label='Task'><input id='tDue' placeholder='Due (optional)' maxlength='24' aria-label='Due day' style='flex:0 1 120px'><button class='sm main' id='tAdd' type='button'>Add</button></div>" +
+        (done.length ? "<h3>Done recently</h3><div class='items'>" + done.map(row).join("") + "</div>" : "") +
+        "<button class='sm' id='tAsk' type='button'>Ask Tatiana about my tasks</button><p class='tnote'>Tatiana sees your open tasks, can add to this list when you ask, and tells Mariska when she finishes a job for you. Eva keeps your calendar; ask her through Tatiana.</p><p class='cerr' role='status'>" + esc(err || "") + "</p>";
+      const upd = async (fn) => { try { await saveTasks(fn(tasks.map((x) => ({ ...x })))); show(""); } catch (e) { show(String(e.message || "Could not save.")); } };
+      el.querySelectorAll("[data-k]").forEach((c) => c.onchange = () => upd((l) => l.map((x) => x.id === c.dataset.k ? { ...x, done: c.checked, doneAt: c.checked ? new Date().toISOString() : "" } : x)));
+      el.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => upd((l) => l.filter((x) => x.id !== b.dataset.d)));
+      const add = () => { const title = $("tTitle").value.trim(); if (!title) return show("Type what needs doing."); upd((l) => l.concat([{ id: newId() + newId(), title, due: $("tDue").value.trim(), done: false, at: new Date().toISOString() }])); };
+      $("tAdd").onclick = add; $("tTitle").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+      $("tAsk").onclick = () => { $("box").value = "What is on my task list? Tell me what to do first today."; autosize(); calcClose(); $("box").focus(); };
+    };
+    show("");
+  });
+}
+
+/* ---------- tap a name from her phone book: Call or Text ---------- */
+function closeCmenu() { const m = $("cmenu"); if (m) m.remove(); }
+function openCmenu(c) {
+  closeCmenu(); const m = document.createElement("div"); m.id = "cmenu"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", c.name);
+  m.innerHTML = "<b></b><small></small><a class='main' id='cCall'></a><a id='cText'></a><button type='button' id='cClose'>Cancel</button>";
+  m.querySelector("b").textContent = c.name; m.querySelector("small").textContent = c.phone;
+  const call = m.querySelector("#cCall"); call.href = "tel:" + c.phone; call.textContent = "Call " + c.name;
+  const txt = m.querySelector("#cText"); txt.href = smsLink(c.phone, ""); txt.textContent = "Text " + c.name;
+  m.querySelector("#cClose").onclick = closeCmenu; document.body.appendChild(m); call.focus();
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCmenu(); });
+document.addEventListener("click", (e) => { const m = $("cmenu"); if (m && !m.contains(e.target) && !e.target.closest(".cname")) closeCmenu(); });
+function linkContacts(root) {
+  if (!contacts.length) return;
+  const names = contacts.map((c) => c.name).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp("(^|[^\\w])(" + names.join("|") + ")(?![\\w])", "g");
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.parentElement.closest("a,code,pre,button") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const hits = []; while (walker.nextNode()) hits.push(walker.currentNode);
+  for (const node of hits) {
+    const text = node.nodeValue; re.lastIndex = 0; if (!re.test(text)) continue; re.lastIndex = 0;
+    const frag = document.createDocumentFragment(); let last = 0, m;
+    while ((m = re.exec(text))) {
+      const start = m.index + m[1].length, name = m[2]; const c = contacts.find((x) => x.name === name); if (!c) continue;
+      frag.appendChild(document.createTextNode(text.slice(last, start)));
+      const b = document.createElement("button"); b.type = "button"; b.className = "cname"; b.textContent = name; b.setAttribute("aria-label", "Call or text " + name); b.onclick = (ev) => { ev.stopPropagation(); openCmenu(c); };
+      frag.appendChild(b); last = start + name.length;
+    }
+    frag.appendChild(document.createTextNode(text.slice(last))); node.parentNode.replaceChild(frag, node);
+  }
+}
+
+/* ---------- create: edit a photo, make a collage, make a GIF (all on her phone; pictures never leave it) ---------- */
+const SIZES = { sq: [1080, 1080], story: [1080, 1920], wide: [1200, 630] };
+const mk = { mode: "photo", stills: [], gifImg: null, gifBlob: null, gifUrl: "", ready: false, raf: 0 };
+const loadImg = (file) => new Promise((res, rej) => { const u = URL.createObjectURL(file); const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("That file is not a picture I can open.")); i.src = u; });
+function drawCover(ctx, img, x, y, w, h, zoom, px, py) {
+  zoom = zoom || 1; px = px || 0; py = py || 0;
+  const sc = Math.max(w / img.width, h / img.height) * zoom, dw = img.width * sc, dh = img.height * sc;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.drawImage(img, x + (w - dw) / 2 + (px * (dw - w)) / 2, y + (h - dh) / 2 + (py * (dh - h)) / 2, dw, dh); ctx.restore();
+}
+function applyFilter(ctx, W, H, f) {
+  if (f === "none") return; const d = ctx.getImageData(0, 0, W, H), a = d.data;
+  for (let i = 0; i < a.length; i += 4) {
+    let r = a[i], g = a[i + 1], b = a[i + 2]; const y = 0.3 * r + 0.59 * g + 0.11 * b;
+    if (f === "bw") { r = g = b = y; } else if (f === "warm") { r *= 1.08; b *= 0.9; } else if (f === "cool") { r *= 0.92; b *= 1.08; }
+    else if (f === "bright") { r += 28; g += 28; b += 28; } else if (f === "contrast") { r = (r - 128) * 1.28 + 128; g = (g - 128) * 1.28 + 128; b = (b - 128) * 1.28 + 128; }
+    else if (f === "vivid") { r = y + (r - y) * 1.45; g = y + (g - y) * 1.45; b = y + (b - y) * 1.45; }
+    a[i] = r; a[i + 1] = g; a[i + 2] = b;
+  }
+  ctx.putImageData(d, 0, 0);
+}
+function wrapText(ctx, text, maxW) { const lines = []; let cur = ""; for (const w of text.split(/\s+/).filter(Boolean)) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines; }
+function drawBand(ctx, W, H, text, pos, color, size) {
+  if (!String(text).trim()) return; ctx.font = "700 " + size + "px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const lines = wrapText(ctx, String(text).trim(), W * 0.88), lh = size * 1.22, bh = lines.length * lh + size * 0.9;
+  const y0 = pos === "top" ? 0 : pos === "center" ? (H - bh) / 2 : H - bh;
+  ctx.fillStyle = "rgba(0,0,0,.52)"; ctx.fillRect(0, y0, W, bh); ctx.fillStyle = color;
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + size * 0.45 + lh * (i + 0.5)));
+}
+function drawCollage(ctx, W, H, imgs, gap) {
+  const n = Math.min(imgs.length, 6); if (!n) return;
+  const rowsByN = { 1: [1], 2: H > W ? [1, 1] : [2], 3: [1, 2], 4: [2, 2], 5: [2, 3], 6: [3, 3] }[n];
+  const rh = (H - gap * (rowsByN.length + 1)) / rowsByN.length; let k = 0;
+  rowsByN.forEach((cnt, r) => { const cw = (W - gap * (cnt + 1)) / cnt; for (let c = 0; c < cnt; c++) drawCover(ctx, imgs[k++], gap + c * (cw + gap), gap + r * (rh + gap), cw, rh); });
+}
+function paintStill(cv, scale) {
+  const [bw, bh] = SIZES[$("mk_size").value], W = Math.round(bw * scale), H = Math.round(bh * scale); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = $("mk_bg").value; ctx.fillRect(0, 0, W, H);
+  if (mk.mode === "photo" && mk.stills[0]) { drawCover(ctx, mk.stills[0], 0, 0, W, H, +$("mk_zoom").value, +$("mk_px").value, +$("mk_py").value); applyFilter(ctx, W, H, $("mk_filter").value); }
+  else if (mk.mode === "collage") drawCollage(ctx, W, H, mk.stills, Math.round(+$("mk_gap").value * scale));
+  drawBand(ctx, W, H, $("mk_text").value, $("mk_pos").value, $("mk_tcolor").value, Math.round(W * (+$("mk_tsize").value / 100)));
+  return ctx;
+}
+const mkRepaint = () => { cancelAnimationFrame(mk.raf); mk.raf = requestAnimationFrame(() => { if (mk.mode !== "gif" && $("mk_cv")) paintStill($("mk_cv"), 0.5); }); };
+async function saveBlob(blob, name) {
+  const f = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------- talking photo: finds the face and moves the lips (no sound). Face finder loads once from the internet. ---------- */
+let faceP = null;
+const FACE_CDN = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/";
+function loadFace() {
+  return faceP || (faceP = new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = FACE_CDN + "dist/face-api.js"; sc.onload = res; sc.onerror = () => rej(new Error("offline")); document.head.appendChild(sc); })
+    .then(async () => { if (!(await faceapi.tf.setBackend("webgl").catch(() => false))) await faceapi.tf.setBackend("cpu"); await faceapi.tf.ready(); await faceapi.nets.tinyFaceDetector.loadFromUri(FACE_CDN + "model/"); await faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_CDN + "model/"); })
+    .catch((e) => { faceP = null; throw e; }));
+}
+async function prepLip(img) {
+  await loadFace();
+  const det = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.3 })).withFaceLandmarks(true);
+  if (!det) throw new Error("noface");
+  const b = det.detection.box, S = 480, side = Math.min(b.width * 2.4, Math.min(img.width, img.height));
+  const x0 = Math.max(0, Math.min(img.width - side, b.x + b.width / 2 - side / 2)), y0 = Math.max(0, Math.min(img.height - side, b.y + b.height * 0.55 - side / 2)), k = S / side;
+  const base = document.createElement("canvas"); base.width = base.height = S; base.getContext("2d").drawImage(img, x0, y0, side, side, 0, 0, S, S);
+  const P = det.landmarks.positions.map((q) => ({ x: (q.x - x0) * k, y: (q.y - y0) * k }));
+  const cx = (P[48].x + P[54].x) / 2, mw = Math.hypot(P[54].x - P[48].x, P[54].y - P[48].y), yt = P[62].y, yb = P[66].y, chin = P[8].y;
+  return { base, cx, mw, yt, yb, y1: Math.min(S - 1, chin + (chin - yb) * 0.5) };
+}
+
+/* script timeline: the mouth opens once per syllable, pauses at commas and full stops, words show as captions */
+const VOWAMP = { a: 1, o: 0.85, u: 0.7, e: 0.65, i: 0.5, y: 0.5 };
+function wordSylls(w) {
+  const x = w.toLowerCase().replace(/[^a-z0-9]/g, ""); if (!x) return [];
+  if (/^[0-9]+$/.test(x)) return x.split("").map(() => 0.8);
+  let y = x; if (/[^aeiouy]e$/.test(y) && !/[^aeiouy]le$/.test(y)) y = y.slice(0, -1);
+  return (y.match(/[aeiouy]+/g) || ["a"]).map((v) => VOWAMP[v[0]] || 0.7);
+}
+function lipTimeline(text) {
+  const words = String(text).trim().split(/\s+/).filter(Boolean), caps = []; let chunk = [];
+  words.forEach((w, i) => { chunk.push(i); if (chunk.length >= 4 || /[.,;:!?]$/.test(w) || i === words.length - 1) { caps.push(chunk); chunk = []; } });
+  const capOf = (i) => { const c = caps.find((c) => c.includes(i)) || []; return c.map((j) => words[j]).join(" "); };
+  const tl = []; const push = (open, cap) => tl.push({ open, cap });
+  push(0, ""); push(0, "");
+  words.forEach((w, i) => {
+    const cap = capOf(i); wordSylls(w).forEach((a, k) => { const amp = a * (0.85 + 0.15 * (((i + k) * 7) % 3) / 2); push(amp, cap); push(amp * 0.2, cap); });
+    push(0, cap); if (/[,;:]$/.test(w)) push(0, cap); else if (/[.!?]$/.test(w)) { push(0, cap); push(0, cap); push(0, cap); }
+  });
+  push(0, ""); push(0, ""); return tl;
+}
+const LIPSEQ = [0, 0.45, 0.9, 0.35, 0.7, 0.15, 0.85, 0.5, 1, 0.25, 0.6, 0.95, 0.3, 0.7, 0.1, 0];
+function drawLip(ctx, S, L, open, bob) {
+  ctx.drawImage(L.base, 0, bob); if (open < 0.6) return;
+  const W = L.work || (L.work = document.createElement("canvas")); W.width = S; W.height = S; const w = W.getContext("2d");
+  w.drawImage(L.base, 0, 0);
+  const top = L.yt - 1, bot = L.yb + open + 1, ey = (top + bot) / 2, ry = (bot - top) / 2;
+  w.save(); w.translate(L.cx, ey); w.scale(1, Math.max(0.2, ry / (L.mw * 0.36))); const gm = w.createRadialGradient(0, 0, L.mw * 0.12, 0, 0, L.mw * 0.36); gm.addColorStop(0, "rgba(40,10,14,1)"); gm.addColorStop(0.7, "rgba(60,18,22,0.95)"); gm.addColorStop(1, "rgba(70,25,28,0)"); w.fillStyle = gm; w.beginPath(); w.arc(0, 0, L.mw * 0.36, 0, Math.PI * 2); w.fill(); w.restore();
+  const th = Math.max(1.5, ry * 0.45), gt = w.createLinearGradient(0, top, 0, top + th); gt.addColorStop(0, "rgba(240,235,226,0.95)"); gt.addColorStop(1, "rgba(240,235,226,0)"); w.fillStyle = gt; w.fillRect(L.cx - L.mw * 0.28, top, L.mw * 0.56, th);
+  const y0 = Math.round(L.yb);
+  for (let y = y0; y < L.y1; y++) { const t = (y - y0) / (L.y1 - y0), sm = t * t * (3 - 2 * t); w.drawImage(L.base, 0, y, S, 1, 0, y + open * (1 - sm), S, 1.8); }
+  const M = L.mask || (L.mask = (() => { const c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), my = (L.yt + L.yb) / 2 + L.mw * 0.3; const gr = g.createRadialGradient(L.cx, my, L.mw * 0.3, L.cx, my, L.mw * 1.05); gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, S, S); return c; })());
+  w.globalCompositeOperation = "destination-in"; w.drawImage(M, 0, 0); w.globalCompositeOperation = "source-over";
+  ctx.drawImage(W, 0, bob);
+}
+function gifFrame(ctx, S, style, t, o) {
+  ctx.fillStyle = o.bg; ctx.fillRect(0, 0, S, S); const TAU = Math.PI * 2;
+  const caption = (txt, y, size, col) => { ctx.font = "700 " + size + "px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = col; wrapText(ctx, txt, S * 0.88).forEach((l, i) => ctx.fillText(l, S / 2, y + i * size * 1.2)); };
+  if (style === "avatar") {
+    const r = S * 0.3 * (1 + 0.05 * Math.sin(t * TAU)), cx = S / 2, cy = S * 0.42 - 12 * Math.abs(Math.sin(t * TAU));
+    ctx.beginPath(); ctx.arc(cx, cy, r + S * 0.028 + S * 0.014 * Math.sin(t * 2 * TAU), 0, TAU); ctx.fillStyle = o.fg; ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip(); drawCover(ctx, o.img, cx - r, cy - r, 2 * r, 2 * r); ctx.restore();
+    caption(o.text, S * 0.84, S * 0.075, o.fg);
+  } else if (style === "lipsync") {
+    if (o.cur) { drawLip(ctx, S, o.lip, o.lip.mw * 0.2 * o.cur.open, 0); if (o.cur.cap) drawBand(ctx, S, S, o.cur.cap, "bottom", "#ffffff", Math.round(S * 0.075)); }
+    else { drawLip(ctx, S, o.lip, o.lip.mw * 0.2 * LIPSEQ[Math.floor(t * LIPSEQ.length) % LIPSEQ.length], Math.sin(t * TAU) * 1.5); drawBand(ctx, S, S, o.text.trim(), "bottom", "#ffffff", Math.round(S * 0.075)); }
+  } else if (style === "zoom") {
+    drawCover(ctx, o.img, 0, 0, S, S, 1 + 0.25 * (0.5 - 0.5 * Math.cos(t * TAU)));
+    drawBand(ctx, S, S, o.text, "bottom", "#ffffff", Math.round(S * 0.075));
+  } else if (style === "slide") {
+    const p = Math.min(1, t / 0.4), e = 1 - Math.pow(1 - p, 3);
+    if (o.img) { const r = S * 0.2; ctx.save(); ctx.beginPath(); ctx.arc(S / 2, S * 0.26, r, 0, TAU); ctx.clip(); drawCover(ctx, o.img, S / 2 - r, S * 0.26 - r, 2 * r, 2 * r); ctx.restore(); }
+    ctx.save(); ctx.translate((1 - e) * -S, 0); caption(o.text, o.img ? S * 0.62 : S * 0.45, S * 0.1, o.fg); ctx.restore();
+  } else {
+    const on = Math.floor(t * 4) % 2 === 0; ctx.fillStyle = on ? o.bg : o.fg; ctx.fillRect(0, 0, S, S);
+    let size = S * 0.16; ctx.font = "800 " + size + "px system-ui, sans-serif";
+    while (size > 24 && wrapText(ctx, o.text, S * 0.88).length * size * 1.2 > S * 0.8) { size -= 4; ctx.font = "800 " + size + "px system-ui, sans-serif"; }
+    const lines = wrapText(ctx, o.text, S * 0.88); caption(o.text, S / 2 - ((lines.length - 1) * size * 1.2) / 2, size, on ? o.fg : o.bg);
+  }
+}
+const gifErr = (e) => e && e.message === "toolong" ? "That script is too long for a GIF. Keep it to about 35 words." : e && e.message === "noface" ? "I could not find a clear face. Use a photo facing the camera, with good light." : "Could not make the GIF. It needs an internet connection the first time.";
+async function encodeGif(st, o, say) {
+  const { GIFEncoder, quantize, applyPalette } = await import("https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js");
+  if (st === "lipsync") { say("Finding the face (first time takes a moment)..."); o.lip = await prepLip(o.img); }
+  const S = 480, cv = document.createElement("canvas"); cv.width = cv.height = S; const ctx = cv.getContext("2d", { willReadFrequently: true }), enc = GIFEncoder();
+  const script = st === "lipsync" && String(o.text).trim().length > 0, tl = script ? lipTimeline(o.text) : null, N = script ? tl.length : 16;
+  if (script && N > 150) throw new Error("toolong");
+  let gpal = null, prev = null;
+  if (script) { const grab = (open) => { o.cur = { open, cap: "" }; gifFrame(ctx, S, st, 0, o); return ctx.getImageData(0, 0, S, S).data; }; const a = grab(0), c = grab(1), both = new Uint8ClampedArray(a.length * 2); both.set(a); both.set(c, a.length); gpal = quantize(both, 127); gpal.push([0, 0, 0]); }
+  for (let i = 0; i < N; i++) {
+    if (script) o.cur = tl[i]; gifFrame(ctx, S, st, i / N, o); const { data } = ctx.getImageData(0, 0, S, S);
+    if (script) {
+      const idx = applyPalette(data, gpal);
+      if (i === 0) enc.writeFrame(idx, S, S, { palette: gpal, delay: 100 });
+      else { const out = new Uint8Array(idx.length); for (let k = 0; k < idx.length; k++) out[k] = idx[k] === prev[k] ? 127 : idx[k]; enc.writeFrame(out, S, S, { delay: 100, transparent: true, transparentIndex: 127, dispose: 1 }); }
+      prev = idx;
+    }
+    else { const pal = quantize(data, 96); enc.writeFrame(applyPalette(data, pal), S, S, { palette: pal, delay: 90 }); }
+    say("Making your GIF... " + (i + 1) + " of " + N); if (i % 3 === 2) await new Promise((r) => setTimeout(r, 0));
+  }
+  enc.finish(); return new Blob([enc.bytes()], { type: "image/gif" });
+}
+async function makeGif() {
+  const st = $("mk_gstyle").value, msg = $("mk_gmsg"), text = $("mk_gtext").value.trim() || " ";
+  if ((st === "avatar" || st === "zoom" || st === "lipsync") && !mk.gifImg) { msg.textContent = "Pick a photo first for this style."; return; }
+  msg.textContent = "Making your GIF..."; $("mk_gmake").disabled = true;
+  try {
+    mk.gifBlob = await encodeGif(st, { text, bg: $("mk_gbg").value, fg: $("mk_gfg").value, img: mk.gifImg }, (t) => { msg.textContent = t; });
+    if (mk.gifUrl) URL.revokeObjectURL(mk.gifUrl); mk.gifUrl = URL.createObjectURL(mk.gifBlob);
+    $("mk_gprev").src = mk.gifUrl; $("mk_gprev").classList.remove("hide"); $("mk_gsave").classList.remove("hide"); msg.textContent = "Done. Press and hold or tap Save.";
+  } catch (e) { msg.textContent = gifErr(e); }
+  $("mk_gmake").disabled = false;
+}
+
+/* ---------- picture and GIF cards the assistant writes: ===GRAPHIC picture|gif=== ---------- */
+const hexOr = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || "").trim()) ? String(v).trim() : d;
+function paintPoster(cv, size, o, scale) {
+  const [bw, bh] = SIZES[size] || SIZES.sq, W = Math.round(bw * scale), H = Math.round(bh * scale); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
+  ctx.fillStyle = o.bg; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = o.fg; ctx.lineWidth = Math.max(2, W * 0.008); const m = W * 0.045; ctx.strokeRect(m, m, W - 2 * m, H - 2 * m);
+  const font = (n) => "800 " + n + "px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+  let size1 = W * 0.12; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = font(size1);
+  const limit = H * (o.sub ? 0.4 : 0.6); while (size1 > 22 && wrapText(ctx, o.text, W * 0.78).length * size1 * 1.18 > limit) { size1 -= 3; ctx.font = font(size1); }
+  const l1 = wrapText(ctx, o.text, W * 0.78), h1 = l1.length * size1 * 1.18; let y = H / 2 - (o.sub ? H * 0.07 : 0) - h1 / 2 + size1 * 0.6; ctx.fillStyle = o.fg; l1.forEach((l, i) => ctx.fillText(l, W / 2, y + i * size1 * 1.18));
+  if (o.sub) { let s2 = size1 * 0.46; ctx.font = font(s2).replace("800", "600"); ctx.fillStyle = o.fg; const l2 = wrapText(ctx, o.sub, W * 0.76); const y2 = y + h1 - size1 * 0.3 + s2 * 0.9; ctx.globalAlpha = 0.92; l2.forEach((l, i) => ctx.fillText(l, W / 2, y2 + i * s2 * 1.25)); ctx.globalAlpha = 1; }
+}
+function graphicCard(kind, body) {
+  const f = {}; for (const line of body.split("\n")) { const m = line.match(/^\s*(style|size|text|sub|bg|fg)\s*:\s*(.+)$/i); if (m) f[m[1].toLowerCase()] = m[2].trim(); }
+  const o = { text: (f.text || "").slice(0, (f.style || "").toLowerCase() === "lipsync" ? 240 : 120) || " ", sub: (f.sub || "").slice(0, 100), bg: hexOr(f.bg, "#16314f"), fg: hexOr(f.fg, "#ffd84d"), img: null };
+  const el = document.createElement("div"); el.className = "meal";
+  if (kind === "picture") {
+    const size = SIZES[(f.size || "square").toLowerCase().replace("square", "sq")] ? (f.size || "square").toLowerCase().replace("square", "sq") : "sq";
+    el.innerHTML = "<div class='dh'>Picture</div><div style='padding:10px 12px'><canvas style='width:100%;height:auto;border-radius:10px;display:block'></canvas></div><div class='da'></div>";
+    const cv = el.querySelector("canvas"); paintPoster(cv, size, o, 0.5);
+    const b = document.createElement("button"); b.type = "button"; b.className = "main"; b.textContent = "Save or share picture";
+    b.onclick = () => { const full = document.createElement("canvas"); paintPoster(full, size, o, 1); full.toBlob((bl) => bl && saveBlob(bl, "picture.png"), "image/png"); };
+    el.querySelector(".da").appendChild(b); return el;
+  }
+  const st = ["banner", "slide", "avatar", "zoom", "lipsync"].includes((f.style || "").toLowerCase()) ? f.style.toLowerCase() : "banner";
+  const needs = st === "avatar" || st === "zoom" || st === "lipsync";
+  el.innerHTML = "<div class='dh'>GIF: " + esc({ banner: "blinking banner", slide: "words slide in", avatar: "avatar", zoom: "slow zoom", lipsync: "talking photo" }[st]) + "</div><div style='padding:10px 12px;display:flex;flex-direction:column;gap:8px'><div style='display:flex;gap:8px;align-items:center'><span style='width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:" + o.bg + "'></span><span style='width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:" + o.fg + "'></span><b style='overflow-wrap:anywhere'></b></div>" +
+    (needs || st === "slide" ? "<label style='font-size:13px;color:var(--muted)'>" + (needs ? "Add my photo (needed)" : "Add my photo (optional)") + "<input type='file' accept='image/*' style='width:100%;margin-top:4px'></label>" : "") + "<img class='gifprev hide' alt='Your GIF' style='width:100%;max-width:340px;border-radius:12px;margin:0 auto'><p class='tnote' role='status'></p></div><div class='da'></div>";
+  el.querySelector("b").textContent = o.text; const say = (t) => { el.querySelector(".tnote").textContent = t; };
+  const fi = el.querySelector("input[type=file]"); if (fi) fi.onchange = async () => { try { o.img = await loadImg(fi.files[0]); say(""); } catch (e) { o.img = null; say(e.message); } };
+  const make = document.createElement("button"); make.type = "button"; make.className = "main"; make.textContent = "Make the GIF";
+  const save = document.createElement("button"); save.type = "button"; save.textContent = "Save or share GIF"; save.classList.add("hide"); let blob = null;
+  make.onclick = async () => {
+    if (needs && !o.img) { say("Add your photo first."); return; } make.disabled = true; say("Making your GIF...");
+    try { blob = await encodeGif(st, o, say); const img = el.querySelector("img"); img.src = URL.createObjectURL(blob); img.classList.remove("hide"); save.classList.remove("hide"); say("Done. Tap Save to share it."); } catch (e) { say(gifErr(e)); }
+    make.disabled = false;
+  };
+  save.onclick = () => blob && saveBlob(blob, "animation.gif");
+  el.querySelector(".da").append(make, save); return el;
+}
+function renderMake() {
+  const el = $("pane_make"); if (mk.ready) { mkRepaint(); return; }
+  mk.ready = true;
+  el.innerHTML = "<div class='trow' id='mk_modes'><button class='sm main' type='button' data-m='photo'>Edit a photo</button><button class='sm' type='button' data-m='collage'>Collage</button><button class='sm' type='button' data-m='gif'>GIF</button></div>" +
+    "<div id='mk_still' class='tp'><label>Your picture(s)<input type='file' id='mk_files' accept='image/*' multiple></label>" +
+    "<canvas id='mk_cv' aria-label='Preview'></canvas>" +
+    "<div class='trow'><select id='mk_size' aria-label='Size'><option value='sq'>Square</option><option value='story'>Story or reel cover</option><option value='wide'>Wide (banner or link)</option></select>" +
+    "<select id='mk_filter' aria-label='Look'><option value='none'>No filter</option><option value='bw'>Black and white</option><option value='warm'>Warm</option><option value='cool'>Cool</option><option value='bright'>Brighter</option><option value='contrast'>More contrast</option><option value='vivid'>Vivid</option></select></div>" +
+    "<div id='mk_photoctl' class='tp'><label>Zoom<input type='range' id='mk_zoom' min='1' max='3' step='0.05' value='1'></label><label>Left or right<input type='range' id='mk_px' min='-1' max='1' step='0.05' value='0'></label><label>Up or down<input type='range' id='mk_py' min='-1' max='1' step='0.05' value='0'></label></div>" +
+    "<div id='mk_colctl' class='tp hide'><label>Space between pictures<input type='range' id='mk_gap' min='0' max='40' step='2' value='12'></label><label>Background color<input type='color' id='mk_bg' value='#ffffff'></label></div>" +
+    "<input id='mk_text' placeholder='Words on the picture (optional)' maxlength='120' aria-label='Words on the picture'>" +
+    "<div class='trow'><select id='mk_pos' aria-label='Where the words go'><option value='bottom'>Words at bottom</option><option value='center'>Words in middle</option><option value='top'>Words at top</option></select><select id='mk_tcolor' aria-label='Word color'><option value='#ffffff'>White words</option><option value='#ffd84d'>Yellow words</option><option value='#9fd8ff'>Light blue words</option></select></div>" +
+    "<label>Word size<input type='range' id='mk_tsize' min='4' max='12' step='0.5' value='7'></label><button class='sm main' id='mk_save' type='button'>Save or share picture</button><p class='tnote' id='mk_msg' role='status'></p></div>" +
+    "<div id='mk_gif' class='tp hide'><select id='mk_gstyle' aria-label='GIF style'><option value='avatar'>Avatar: your photo in a circle, bouncing</option><option value='zoom'>Photo that slowly zooms, with words</option><option value='lipsync'>Talking photo: the lips say your script, no sound (front-facing photo)</option><option value='slide'>Words that slide in</option><option value='blink'>Blinking banner</option></select>" +
+    "<label>Photo (for avatar, zoom, or slide)<input type='file' id='mk_gfile' accept='image/*'></label><input id='mk_gtext' placeholder='Words (for a talking photo: the script, up to about 35 words)' maxlength='240' aria-label='GIF words'>" +
+    "<div class='trow'><label style='flex:1'>Background<input type='color' id='mk_gbg' value='#16314f'></label><label style='flex:1'>Words and ring<input type='color' id='mk_gfg' value='#ffd84d'></label></div>" +
+    "<button class='sm main' id='mk_gmake' type='button'>Make my GIF</button><p class='tnote' id='mk_gmsg' role='status'></p><img id='mk_gprev' class='gifprev hide' alt='Your GIF'><button class='sm main hide' id='mk_gsave' type='button'>Save or share GIF</button></div>" +
+    "<p class='tnote'>Your pictures stay on ther phone. Nothing is uploaded. Square GIFs work best on social media.</p>";
+  const modes = ["photo", "collage", "gif"];
+  el.querySelectorAll("#mk_modes button").forEach((b) => b.onclick = () => {
+    mk.mode = b.dataset.m; el.querySelectorAll("#mk_modes button").forEach((x) => x.classList.toggle("main", x === b));
+    $("mk_still").classList.toggle("hide", mk.mode === "gif"); $("mk_gif").classList.toggle("hide", mk.mode !== "gif");
+    $("mk_photoctl").classList.toggle("hide", mk.mode !== "photo"); $("mk_colctl").classList.toggle("hide", mk.mode !== "collage");
+    $("mk_filter").classList.toggle("hide", mk.mode !== "photo"); $("mk_files").multiple = mk.mode === "collage"; mkRepaint();
+  });
+  for (const id of ["mk_size", "mk_filter", "mk_zoom", "mk_px", "mk_py", "mk_gap", "mk_bg", "mk_text", "mk_pos", "mk_tcolor", "mk_tsize"]) $(id).oninput = mkRepaint;
+  $("mk_files").onchange = async () => {
+    const fs = [...$("mk_files").files].slice(0, mk.mode === "collage" ? 6 : 1);
+    try { mk.stills = await Promise.all(fs.map(loadImg)); $("mk_msg").textContent = mk.mode === "collage" && fs.length < 2 ? "Pick two or more pictures for a collage." : ""; } catch (e) { mk.stills = []; $("mk_msg").textContent = e.message; }
+    mkRepaint();
+  };
+  $("mk_save").onclick = async () => {
+    if (!mk.stills.length) { $("mk_msg").textContent = "Pick a picture first."; return; }
+    const cv = document.createElement("canvas"); paintStill(cv, 1); cv.toBlob((b) => b ? saveBlob(b, "picture.png") : ($("mk_msg").textContent = "Could not save that picture."), "image/png");
+  };
+  $("mk_gfile").onchange = async () => { try { mk.gifImg = await loadImg($("mk_gfile").files[0]); $("mk_gmsg").textContent = ""; } catch (e) { mk.gifImg = null; $("mk_gmsg").textContent = e.message; } };
+  $("mk_gmake").onclick = makeGif; $("mk_gsave").onclick = () => mk.gifBlob && saveBlob(mk.gifBlob, "animation.gif");
+  mkRepaint();
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+autosize();
+</script>
+</body>
+</html>
