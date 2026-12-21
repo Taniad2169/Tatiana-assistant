@@ -155,6 +155,8 @@ textarea:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-vis
 .tabs{display:flex;gap:6px;margin:6px 0 12px;flex-wrap:wrap}
 .tabs button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
 .tabs button[aria-selected=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--brand);color:var(--brand);text-decoration:none;font-size:14px;font-weight:600}
+.tabs a:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
 @media (prefers-color-scheme: dark){.tabs button[aria-selected=true]{color:#10161f}}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
@@ -168,7 +170,7 @@ textarea:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-vis
 .cerr{color:var(--err)}.cbig{font-size:18px}
 
 /* tools: fasting, food log, people, meal + text cards */
-.tabs button{min-height:40px;padding:0 12px;font-size:13.5px}
+.tabs button,.tabs a{min-height:40px;padding:0 12px;font-size:13.5px}
 .tp{display:flex;flex-direction:column;gap:10px}
 .tp h3{margin:2px 0 0;font-size:15px}
 .tp .trow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -265,10 +267,15 @@ textarea:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-vis
       <button type="button" role="tab" id="tab_make" aria-selected="false">Create</button>
       <button type="button" role="tab" id="tab_ppl" aria-selected="false">Phone book</button>
       <button type="button" role="tab" id="tab_cal" aria-selected="false">Calories &amp; macros</button>
-      <button type="button" role="tab" id="tab_bud" aria-selected="false">Budget</button>
       <button type="button" role="tab" id="tab_conv" aria-selected="false">Converter</button>
       <button type="button" role="tab" id="tab_fast" aria-selected="false">Fasting</button>
       <button type="button" role="tab" id="tab_log" aria-selected="false">Food log</button>
+    </div>
+    <div class="tabs toollinks" aria-label="Open WebSwan apps">
+      <a href="https://taniad2169.github.io/webswan-dagigoia-task/budget/" target="_blank" rel="noopener noreferrer">&#128176; Swan Budget</a>
+      <a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128722; Grocery shopping</a>
+      <a href="https://travel-pwa.netlify.app/" target="_blank" rel="noopener noreferrer">&#9992;&#65039; Travel Hub &middot; Tania</a>
+      <a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128221; SwanPad</a>
     </div>
     <div id="pane_task" role="tabpanel" class="tp"></div>
     <div id="pane_cal" role="tabpanel" class="hide"><div class="fg">
@@ -282,14 +289,6 @@ textarea:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-vis
       <label class="wide">Goal<select id="c_goal"><option value="-500">Lose weight (about 1 lb a week)</option><option value="-250">Lose weight slowly</option><option value="0" selected>Maintain</option><option value="250">Gain slowly</option><option value="500">Gain weight</option></select></label>
       <label class="wide">Protein<select id="c_pro"><option value="1.2">1.2 g per kg (general health)</option><option value="1.6" selected>1.6 g per kg (active, or losing weight)</option><option value="2.0">2.0 g per kg (building muscle)</option></select></label>
     </div><button class="btn" id="runCal" type="button">Calculate</button></div>
-    <div id="pane_bud" role="tabpanel" class="hide"><div class="fg">
-      <label class="wide">Monthly take-home pay ($)<input id="b_inc" inputmode="decimal" autocomplete="off"></label>
-      <label>Rent or mortgage<input id="b_rent" inputmode="decimal" autocomplete="off"></label><label>Utilities<input id="b_util" inputmode="decimal" autocomplete="off"></label>
-      <label>Phone and internet<input id="b_phone" inputmode="decimal" autocomplete="off"></label><label>Transport<input id="b_trans" inputmode="decimal" autocomplete="off"></label>
-      <label>Groceries<input id="b_food" inputmode="decimal" autocomplete="off"></label><label>Insurance<input id="b_ins" inputmode="decimal" autocomplete="off"></label>
-      <label>Debt payments<input id="b_debt" inputmode="decimal" autocomplete="off"></label><label>Everything else<input id="b_other" inputmode="decimal" autocomplete="off"></label>
-      <label>People eating<input id="b_ppl" inputmode="numeric" value="1" autocomplete="off"></label><label>Meals a day<input id="b_meals" inputmode="numeric" value="3" autocomplete="off"></label>
-    </div><button class="btn" id="runBud" type="button">Work it out</button></div>
     <div id="pane_conv" role="tabpanel" class="hide"><div class="fg">
       <label class="wide">What are you converting?<select id="v_cat"><option>Volume</option><option>Weight</option><option>Length</option><option>Temperature</option></select></label>
       <label class="wide">Amount<input id="v_val" inputmode="decimal" autocomplete="off"></label>
@@ -785,8 +784,8 @@ const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
 let calcSend = "";
 function calcOut(html, sendText) { const o = $("calcOut"); o.innerHTML = html; calcSend = sendText || ""; $("calcSend").classList.toggle("hide", !sendText); }
 function calcTab(name) {
-  if (!["task", "cal", "bud", "conv", "fast", "log", "ppl", "make"].includes(name)) name = "task";
-  for (const t of ["task", "cal", "bud", "conv", "fast", "log", "ppl", "make"]) { $("tab_" + t).setAttribute("aria-selected", String(t === name)); $("pane_" + t).classList.toggle("hide", t !== name); }
+  if (!["task", "cal", "conv", "fast", "log", "ppl", "make"].includes(name)) name = "task";
+  for (const t of ["task", "cal", "conv", "fast", "log", "ppl", "make"]) { $("tab_" + t).setAttribute("aria-selected", String(t === name)); $("pane_" + t).classList.toggle("hide", t !== name); }
   clearInterval(fastTimer); calcOut("", ""); try { localStorage.setItem("tatCalcTab", name); } catch {}
   if (name === "task") renderTasks(); else if (name === "fast") renderFast(); else if (name === "log") renderLog(); else if (name === "ppl") renderPpl(); else if (name === "make") renderMake();
 }
@@ -806,19 +805,6 @@ function runCalories() {
     (low ? "<p class='cwarn'>This target is under the usual minimum (" + floor + " kcal). Do not plan this without a clinician.</p>" : "") +
     "<p class='cnote'>Mifflin-St Jeor estimate. A starting point, not a prescription: real needs vary by 10 to 20 percent.</p>";
   calcOut(html, "My calculator numbers: " + (sex === "m" ? "male" : "female") + ", " + age + ", " + Math.round(kg) + " kg, " + Math.round(cm) + " cm. BMR " + r0(bmr) + ", daily needs " + r0(tdee) + " kcal, target " + r0(target) + " kcal (" + goalTxt + "). Protein " + r0(protein) + " g, fat " + r0(fat) + " g, carbs " + r0(carbs) + " g. Please build a plan from this.");
-}
-function runBudget() {
-  const inc = num("b_inc"); if (!(inc > 0)) return calcOut("<p class='cerr'>Enter your monthly take-home pay first.</p>");
-  const cats = [["b_rent", "Rent or mortgage"], ["b_util", "Utilities"], ["b_phone", "Phone and internet"], ["b_trans", "Transport"], ["b_food", "Groceries"], ["b_ins", "Insurance"], ["b_debt", "Debt payments"], ["b_other", "Everything else"]];
-  let spent = 0; const rows = cats.map(([id, n]) => { const v = num(id) || 0; spent += v; return [n, v]; });
-  const left = inc - spent; const people = Math.max(1, num("b_ppl") || 1), meals = Math.max(1, num("b_meals") || 3); const food = num("b_food") || 0;
-  const perMeal = food / 4.33 / 7 / meals / people;
-  const html = "<table class='ct'>" + rows.filter((r) => r[1] > 0).map((r) => "<tr><th>" + r[0] + "</th><td>" + money(r[1]) + " <small>" + Math.round((r[1] / inc) * 100) + "%</small></td></tr>").join("") +
-    "<tr><th>Total spending</th><td><b>" + money(spent) + "</b> <small>" + Math.round((spent / inc) * 100) + "%</small></td></tr><tr><th>Left over</th><td><b class='" + (left < 0 ? "cerr" : "") + "'>" + money(left) + "</b></td></tr>" +
-    (food > 0 ? "<tr><th>Groceries per week</th><td>" + money(food / 4.33) + "</td></tr><tr><th>Per meal per person</th><td>" + "$" + perMeal.toFixed(2) + "</td></tr>" : "") + "</table>" +
-    "<p class='cnote'>A common rule of thumb is 50% needs, 30% wants, 20% savings and debt: for your pay that is " + money(inc * 0.5) + ", " + money(inc * 0.3) + " and " + money(inc * 0.2) + ".</p>" +
-    (left < 0 ? "<p class='cwarn'>You are spending " + money(-left) + " more than you take in each month.</p>" : "");
-  calcOut(html, "My monthly budget: take-home " + money(inc) + ". " + rows.filter((r) => r[1] > 0).map((r) => r[0] + " " + money(r[1])).join(", ") + ". Left over " + money(left) + ". Groceries " + money(food) + " a month for " + people + " person(s), " + meals + " meals a day. Please build me a budget plan and a cheaper grocery plan.");
 }
 const CONV = {
   Volume: { base: "ml", u: { "teaspoon": 4.92892, "tablespoon": 14.7868, "fluid ounce": 29.5735, "cup": 236.588, "pint": 473.176, "quart": 946.353, "gallon": 3785.41, "milliliter": 1, "liter": 1000 } },
@@ -844,9 +830,9 @@ const calcClose = () => { $("calc").classList.add("hide"); clearInterval(fastTim
 $("openCalc").onclick = calcOpen; $("calcClose").onclick = calcClose;
 $("calc").addEventListener("click", (e) => { if (e.target === $("calc")) calcClose(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("calc").classList.contains("hide")) calcClose(); });
-for (const t of ["task", "cal", "bud", "conv", "fast", "log", "ppl", "make"]) $("tab_" + t).onclick = () => calcTab(t);
+for (const t of ["task", "cal", "conv", "fast", "log", "ppl", "make"]) $("tab_" + t).onclick = () => calcTab(t);
 $("c_units").onchange = () => { const us = $("c_units").value === "us"; $("c_us").classList.toggle("hide", !us); $("c_metric").classList.toggle("hide", us); $("c_wt_l").textContent = us ? "Weight (lb)" : "Weight (kg)"; };
-$("runCal").onclick = runCalories; $("runBud").onclick = runBudget; $("runConv").onclick = runConv;
+$("runCal").onclick = runCalories; $("runConv").onclick = runConv;
 $("v_cat").onchange = () => { fillConv(); calcOut("", ""); }; fillConv();
 $("calcSend").onclick = () => { $("box").value = calcSend; autosize(); calcClose(); $("box").focus(); };
 
