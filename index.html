@@ -157,6 +157,7 @@ textarea:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-vis
 .tabs button[aria-selected=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
 .tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--brand);color:var(--brand);text-decoration:none;font-size:14px;font-weight:600}
 .tabs a:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.applinks{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0;padding:6px 10px;border-bottom:1px solid var(--line)}.applinks a{white-space:nowrap;flex:0 0 auto}
 @media (prefers-color-scheme: dark){.tabs button[aria-selected=true]{color:#10161f}}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
@@ -240,6 +241,8 @@ textarea:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-vis
       <div class="title"><b id="ctitle">Tatiana</b><span id="who">Ready when you are</span></div>
       <button class="iconbtn" id="newChat2" type="button" aria-label="New chat">&#65291;</button>
     </header>
+    <!-- Tania, Dec 21 2026: the app buttons were only inside the Tools popup; now one swipeable row on the main screen too -->
+    <nav class="tabs applinks" aria-label="Open WebSwan apps"><a href="https://taniad2169.github.io/webswan-dagigoia-task/budget/" target="_blank" rel="noopener noreferrer">&#128176; Swan Budget</a><a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128722; Grocery shopping</a><a href="https://travel-pwa.netlify.app/" target="_blank" rel="noopener noreferrer">&#9992;&#65039; Travel Hub &middot; Tania</a><a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128221; SwanPad</a><a href="https://cookaifood.com/recipe/caribbean-mango-and-avocado-salad" target="_blank" rel="noopener noreferrer">&#127796; Caribbean Recipes</a></nav>
     <div id="banner" class="hide" role="status"></div>
     <div id="thread" aria-live="polite"></div>
     <footer>
