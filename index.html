@@ -242,7 +242,7 @@ textarea:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-vis
       <button class="iconbtn" id="newChat2" type="button" aria-label="New chat">&#65291;</button>
     </header>
     <!-- Tania, Dec 21 2026: the app buttons were only inside the Tools popup; now one swipeable row on the main screen too -->
-    <nav class="tabs applinks" aria-label="Open WebSwan apps"><a href="https://taniad2169.github.io/webswan-dagigoia-task/budget/" target="_blank" rel="noopener noreferrer">&#128176; Swan Budget</a><a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128722; Grocery shopping</a><a href="https://travel-pwa.netlify.app/" target="_blank" rel="noopener noreferrer">&#9992;&#65039; Travel Hub &middot; Tania</a><a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128221; SwanPad</a><a href="https://cookaifood.com/recipe/caribbean-mango-and-avocado-salad" target="_blank" rel="noopener noreferrer">&#127796; Caribbean Recipes</a><a href="#" class="fundLink" role="button">&#128157; Fundraising</a></nav>
+    <nav class="tabs applinks" aria-label="Open WebSwan apps"><a href="https://taniad2169.github.io/webswan-dagigoia-task/budget/" target="_blank" rel="noopener noreferrer">&#128176; Swan Budget</a><a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128722; Grocery shopping</a><a href="https://travel-pwa.netlify.app/" target="_blank" rel="noopener noreferrer">&#9992;&#65039; Travel Hub &middot; Tania</a><a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128221; SwanPad</a><a href="https://cookaifood.com/recipe/caribbean-mango-and-avocado-salad" target="_blank" rel="noopener noreferrer">&#127796; Caribbean Recipes</a><a href="#" class="fundLink" role="button">&#128157; Fundraising</a><a href="#" class="grantLink" role="button">&#128203; Small business grants</a></nav>
     <div id="banner" class="hide" role="status"></div>
     <div id="thread" aria-live="polite"></div>
     <footer>
@@ -279,7 +279,7 @@ textarea:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-vis
       <a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128722; Grocery shopping</a>
       <a href="https://travel-pwa.netlify.app/" target="_blank" rel="noopener noreferrer">&#9992;&#65039; Travel Hub &middot; Tania</a>
       <a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128221; SwanPad</a>
-      <a href="https://cookaifood.com/recipe/caribbean-mango-and-avocado-salad" target="_blank" rel="noopener noreferrer">&#127796; Caribbean Recipes</a><a href="#" class="fundLink" role="button">&#128157; Fundraising</a>
+      <a href="https://cookaifood.com/recipe/caribbean-mango-and-avocado-salad" target="_blank" rel="noopener noreferrer">&#127796; Caribbean Recipes</a><a href="#" class="fundLink" role="button">&#128157; Fundraising</a><a href="#" class="grantLink" role="button">&#128203; Small business grants</a>
     </div>
     <div id="pane_task" role="tabpanel" class="tp"></div>
     <div id="pane_cal" role="tabpanel" class="hide"><div class="fg">
@@ -423,10 +423,12 @@ const QUICK = [
   { label: "\uD83D\uDCDD Find jobs / resume", text: "Find jobs for me.\nWhat kind of work: \nWhere: \nPay: " },
   { label: "\uD83C\uDF72 Recipe or meal plan", text: "Give me a recipe: " },
   { label: "\uD83D\uDC9D Fundraising for a cause", text: "Help me raise money for a cause.\nWhat the cause is and who it helps: \nGoal amount and deadline: \nWho is asking (me, a group, or a registered nonprofit and its name): \nCity and state: \nWhat I need first (find grants, appeal letter, email series, event plan, donor thank-yous): " },
+  { label: "\uD83D\uDCCB Small business grants", text: "Search for small business grants that fit my business (WebSwan) and tell me which are open now.\nWhat the money is for: \nHow much I need: \nMy state and city: \nBusiness type (LLC, corporation, sole proprietor): \nOwner details I want you to use (woman-owned, veteran-owned, minority-owned, or none): \nDeadline I can meet: " },
 ];
 (() => { const sel = $("quickSel"); QUICK.forEach((q, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = q.label; sel.appendChild(o); });
   sel.onchange = () => { const q = QUICK[+sel.value]; sel.value = ""; if (!q) return; $("box").value = q.text; autosize(); $("box").focus(); }; })();
 document.querySelectorAll(".fundLink").forEach((a) => { a.onclick = (e) => { e.preventDefault(); const q = QUICK.find((x) => /Fundraising/.test(x.label)); if (!q) return; $("box").value = q.text; autosize(); $("box").focus(); }; });
+document.querySelectorAll(".grantLink").forEach((a) => { a.onclick = (e) => { e.preventDefault(); const q = QUICK.find((x) => /Small business grants/.test(x.label)); if (!q) return; $("box").value = q.text; autosize(); $("box").focus(); }; });
 
 /* ---------- thread ---------- */
 function fmt(at) { try { return new Date(at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch { return ""; } }
