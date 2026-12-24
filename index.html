@@ -433,6 +433,15 @@ document.querySelectorAll(".grantLink").forEach((a) => { a.onclick = (e) => { e.
 const TUTOR_LANGS = [["Spanish","es-US"],["Mexican Spanish","es-MX"],["Cuban Spanish","es-US"],["Dominican Spanish","es-DO"],["French","fr-FR"],["Haitian Creole","fr-FR"],["Brazilian Portuguese","pt-BR"],["Italian","it-IT"],["English","en-US"]];
 const tutorGet = () => { try { return localStorage.getItem("tat_tutor_lang") || ""; } catch { return ""; } };
 const tutorSet = (v) => { try { if (v) localStorage.setItem("tat_tutor_lang", v); else localStorage.removeItem("tat_tutor_lang"); } catch {} };
+function pickVoice(u) {
+  if (!tutorGet() || !window.speechSynthesis) return;
+  const want = u.lang.toLowerCase().replace("_", "-"), two = want.slice(0, 2), vs = window.speechSynthesis.getVoices() || [];
+  const exact = vs.filter((v) => (v.lang || "").toLowerCase().replace("_", "-") === want), same = vs.filter((v) => (v.lang || "").toLowerCase().indexOf(two) === 0);
+  const pool = exact.length ? exact : same;
+  pool.sort((a, b) => (/google|natural|neural|enhanced|premium|online/i.test(b.name || "") ? 1 : 0) - (/google|natural|neural|enhanced|premium|online/i.test(a.name || "") ? 1 : 0));
+  if (pool.length) u.voice = pool[0];
+  else if (typeof banner === "function") banner("This phone has no " + tutorGet() + " voice yet, so it will sound accented. Add one in the phone's Settings under Text-to-speech.");
+}
 function voiceLang() { const m = TUTOR_LANGS.find((x) => x[0] === tutorGet()); return m ? m[1] : (navigator.language || "en-US"); }
 function tutorStarter(lang) { return "Let's practise a language.\nLanguage: " + (lang || "") + "\nScene: everyday small talk\nLevel: intermediate\n(Scenes: everyday small talk, restaurant, airport and taxi, doctor's office, business call, shopping, hotel. Levels: beginner, intermediate, fluent.)\nStart the conversation."; }
 function tutorOpen(lang) { try { $("calcClose").click(); } catch {} $("box").value = tutorStarter(lang); autosize(); $("box").focus(); }
@@ -596,7 +605,7 @@ function toggleSpeak(t, btn) {
   const ss = window.speechSynthesis; if (!ss) return;
   if (speakingId === t.id) { ss.cancel(); speakingId = null; btn.textContent = "Listen"; return; }
   ss.cancel(); document.querySelectorAll(".listen").forEach((b) => b.textContent = "Listen");
-  const u = new SpeechSynthesisUtterance(plainForSpeech(t.answer)); u.lang = voiceLang();
+  const u = new SpeechSynthesisUtterance(plainForSpeech(t.answer)); u.lang = voiceLang(); pickVoice(u);
   u.onend = u.onerror = () => { if (speakingId === t.id) { speakingId = null; btn.textContent = "Listen"; } };
   speakingId = t.id; btn.textContent = "Stop"; ss.speak(u);
 }
