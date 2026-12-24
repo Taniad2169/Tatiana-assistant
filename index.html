@@ -242,7 +242,7 @@ textarea:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-vis
       <button class="iconbtn" id="newChat2" type="button" aria-label="New chat">&#65291;</button>
     </header>
     <!-- Tania, Dec 21 2026: the app buttons were only inside the Tools popup; now one swipeable row on the main screen too -->
-    <nav class="tabs applinks" aria-label="Open WebSwan apps"><a href="https://taniad2169.github.io/webswan-dagigoia-task/budget/" target="_blank" rel="noopener noreferrer">&#128176; Swan Budget</a><a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128722; Grocery shopping</a><a href="https://travel-pwa.netlify.app/" target="_blank" rel="noopener noreferrer">&#9992;&#65039; Travel Hub &middot; Tania</a><a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128221; SwanPad</a><a href="https://cookaifood.com/recipe/caribbean-mango-and-avocado-salad" target="_blank" rel="noopener noreferrer">&#127796; Caribbean Recipes</a><a href="#" class="fundLink" role="button">&#128157; Fundraising</a><a href="#" class="grantLink" role="button">&#128203; Small business grants</a></nav>
+    <nav class="tabs applinks" aria-label="Open WebSwan apps"><a href="https://taniad2169.github.io/webswan-dagigoia-task/budget/" target="_blank" rel="noopener noreferrer">&#128176; Swan Budget</a><a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128722; Grocery shopping</a><a href="https://travel-pwa.netlify.app/" target="_blank" rel="noopener noreferrer">&#9992;&#65039; Travel Hub &middot; Tania</a><a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128221; SwanPad</a><a href="https://cookaifood.com/recipe/caribbean-mango-and-avocado-salad" target="_blank" rel="noopener noreferrer">&#127796; Caribbean Recipes</a><a href="#" class="fundLink" role="button">&#128157; Fundraising</a><a href="#" class="grantLink" role="button">&#128203; Small business grants</a><a href="#" class="tutorLink" role="button">&#128483;&#65039; Language tutor</a></nav>
     <div id="banner" class="hide" role="status"></div>
     <div id="thread" aria-live="polite"></div>
     <footer>
@@ -279,7 +279,7 @@ textarea:focus-visible,.btn:focus-visible,.iconbtn:focus-visible,.chip:focus-vis
       <a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128722; Grocery shopping</a>
       <a href="https://travel-pwa.netlify.app/" target="_blank" rel="noopener noreferrer">&#9992;&#65039; Travel Hub &middot; Tania</a>
       <a href="https://taniad2169.github.io/Daily-task/swanpad.html" target="_blank" rel="noopener noreferrer">&#128221; SwanPad</a>
-      <a href="https://cookaifood.com/recipe/caribbean-mango-and-avocado-salad" target="_blank" rel="noopener noreferrer">&#127796; Caribbean Recipes</a><a href="#" class="fundLink" role="button">&#128157; Fundraising</a><a href="#" class="grantLink" role="button">&#128203; Small business grants</a>
+      <a href="https://cookaifood.com/recipe/caribbean-mango-and-avocado-salad" target="_blank" rel="noopener noreferrer">&#127796; Caribbean Recipes</a><a href="#" class="fundLink" role="button">&#128157; Fundraising</a><a href="#" class="grantLink" role="button">&#128203; Small business grants</a><a href="#" class="tutorLink" role="button">&#128483;&#65039; Language tutor</a><select id="tutorLangSel" aria-label="Tutor voice language" style="font:inherit;font-size:13px;padding:6px 8px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink)"><option value="">Voice: auto</option></select>
     </div>
     <div id="pane_task" role="tabpanel" class="tp"></div>
     <div id="pane_cal" role="tabpanel" class="hide"><div class="fg">
@@ -429,6 +429,15 @@ const QUICK = [
   sel.onchange = () => { const q = QUICK[+sel.value]; sel.value = ""; if (!q) return; $("box").value = q.text; autosize(); $("box").focus(); }; })();
 document.querySelectorAll(".fundLink").forEach((a) => { a.onclick = (e) => { e.preventDefault(); const q = QUICK.find((x) => /Fundraising/.test(x.label)); if (!q) return; $("box").value = q.text; autosize(); $("box").focus(); }; });
 document.querySelectorAll(".grantLink").forEach((a) => { a.onclick = (e) => { e.preventDefault(); const q = QUICK.find((x) => /Small business grants/.test(x.label)); if (!q) return; $("box").value = q.text; autosize(); $("box").focus(); }; });
+/* ---------- language tutor: Jennifer's SwanPad brain now lives in Tatiana. Button, voice language, starter ---------- */
+const TUTOR_LANGS = [["Spanish","es-US"],["Mexican Spanish","es-MX"],["Cuban Spanish","es-US"],["Dominican Spanish","es-DO"],["French","fr-FR"],["Haitian Creole","fr-FR"],["Brazilian Portuguese","pt-BR"],["Italian","it-IT"],["English","en-US"]];
+const tutorGet = () => { try { return localStorage.getItem("tat_tutor_lang") || ""; } catch { return ""; } };
+const tutorSet = (v) => { try { if (v) localStorage.setItem("tat_tutor_lang", v); else localStorage.removeItem("tat_tutor_lang"); } catch {} };
+function voiceLang() { const m = TUTOR_LANGS.find((x) => x[0] === tutorGet()); return m ? m[1] : (navigator.language || "en-US"); }
+function tutorStarter(lang) { return "Let's practise a language.\nLanguage: " + (lang || "") + "\nScene: everyday small talk\nLevel: intermediate\n(Scenes: everyday small talk, restaurant, airport and taxi, doctor's office, business call, shopping, hotel. Levels: beginner, intermediate, fluent.)\nStart the conversation."; }
+function tutorOpen(lang) { try { $("calcClose").click(); } catch {} $("box").value = tutorStarter(lang); autosize(); $("box").focus(); }
+document.querySelectorAll(".tutorLink").forEach((a) => { a.onclick = (e) => { e.preventDefault(); tutorOpen(tutorGet()); }; });
+(() => { const sel = $("tutorLangSel"); if (!sel) return; TUTOR_LANGS.forEach(([v]) => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); }); sel.value = tutorGet(); sel.onchange = () => { tutorSet(sel.value); if (sel.value) tutorOpen(sel.value); }; })();
 
 /* ---------- thread ---------- */
 function fmt(at) { try { return new Date(at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch { return ""; } }
@@ -572,7 +581,7 @@ if (SR) {
   $("mic").classList.remove("hide");
   $("mic").onclick = () => {
     if (listening) { try { rec.stop(); } catch {} return; }
-    rec = new SR(); rec.lang = navigator.language || "en-US"; rec.interimResults = true; rec.continuous = false;
+    rec = new SR(); rec.lang = voiceLang(); rec.interimResults = true; rec.continuous = false;
     baseText = $("box").value ? $("box").value.replace(/\s+$/, "") + " " : "";
     rec.onstart = () => { listening = true; $("mic").classList.add("on"); $("mic").setAttribute("aria-pressed", "true"); banner(""); };
     rec.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; $("box").value = baseText + t; autosize(); };
@@ -587,7 +596,7 @@ function toggleSpeak(t, btn) {
   const ss = window.speechSynthesis; if (!ss) return;
   if (speakingId === t.id) { ss.cancel(); speakingId = null; btn.textContent = "Listen"; return; }
   ss.cancel(); document.querySelectorAll(".listen").forEach((b) => b.textContent = "Listen");
-  const u = new SpeechSynthesisUtterance(plainForSpeech(t.answer)); u.lang = navigator.language || "en-US";
+  const u = new SpeechSynthesisUtterance(plainForSpeech(t.answer)); u.lang = voiceLang();
   u.onend = u.onerror = () => { if (speakingId === t.id) { speakingId = null; btn.textContent = "Listen"; } };
   speakingId = t.id; btn.textContent = "Stop"; ss.speak(u);
 }
