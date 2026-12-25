@@ -1310,5 +1310,80 @@ function renderMake() {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 autosize();
 </script>
+  <script>
+/* Tutor voice fix (Tania, Dec 24 2026): native voice per language, English lines in English, mic in the practice language. */
+(function () {
+  if (window.__tutorVoiceFix) return; window.__tutorVoiceFix = true;
+  var BCP = { "Spanish": "es-US", "Mexican Spanish": "es-MX", "Cuban Spanish": "es-US", "Dominican Spanish": "es-US",
+    "French": "fr-FR", "Haitian Creole": "fr-FR", "Brazilian Portuguese": "pt-BR", "Italian": "it-IT", "English": "en-US" };
+  var NAMES = [["cuban", "es-US"], ["dominican", "es-US"], ["mexican", "es-MX"], ["spanish", "es-US"], ["español", "es-US"], ["espanol", "es-US"],
+    ["portuguese", "pt-BR"], ["português", "pt-BR"], ["portugues", "pt-BR"], ["brazilian", "pt-BR"], ["italian", "it-IT"], ["italiano", "it-IT"],
+    ["creole", "fr-FR"], ["kreyol", "fr-FR"], ["kreyòl", "fr-FR"], ["french", "fr-FR"], ["français", "fr-FR"]];
+  // A word counts only as a whole word (accented letters included), so "está" and "você" are recognized.
+  function W(chars, words) { return new RegExp((chars ? chars + "|" : "") + "(?:^|[^\\p{L}])(?:" + words + ")(?![\\p{L}])", "giu"); }
+  var WORDS = {
+    "es": W("[¿¡ñ]", "hola|gracias|cómo|qué|está|estás|usted|hoy|bueno|buena|muy|también|dónde|eso|has|hecho|tú|día|bien|tranquilo|vamos|empezar"),
+    "pt": W("[ãõ]", "oi|olá|você|não|obrigad[oa]|tudo|bem|hoje|foi|seu|sua|legal|muito|também|aconteceu|coisa|dia|ótimo|começar"),
+    "it": W("", "ciao|come stai|sta|stai|andando|giornata|oggi|grazie|che|della|sono|bene|hai|fatto|qualcosa|interessante|buongiorno|tua"),
+    "fr": W("[çœ]", "bonjour|merci|vous|je|suis|très|aujourd'hui|ça|comment|bonne|mwen|bonjou|kijan|mèsi|journée")
+  };
+  function pickerLang() { var s = document.getElementById("tutorLangSel"); return s && s.value && BCP[s.value] ? BCP[s.value] : ""; }
+  // The language she asked for in this chat ("let's practice Cuban Spanish"), newest mention wins.
+  function chatLang() {
+    var t = (document.querySelector("main") || document.body).innerText.toLowerCase(), best = "", at = -1;
+    var lines = t.split("\n").filter(function (l) { return /practi[cs]e|tutor|lesson|speak|learn/.test(l); }).join("\n");
+    NAMES.forEach(function (n) { var i = lines.lastIndexOf(n[0]); if (i > at) { at = i; best = n[1]; } });
+    return best;
+  }
+  function guessLine(line) {
+    var sc = {}, top = "", n = 0;
+    for (var k in WORDS) { WORDS[k].lastIndex = 0; sc[k] = (line.match(WORDS[k]) || []).length; if (sc[k] > n) { n = sc[k]; top = k; } }
+    return n ? top : "";
+  }
+  function practiceLang() { return pickerLang() || chatLang(); }
+  function voiceFor(bcp) {
+    var vs = speechSynthesis.getVoices(), base = bcp.slice(0, 2);
+    var exact = vs.filter(function (v) { return v.lang.replace("_", "-").toLowerCase() === bcp.toLowerCase(); });
+    var same = vs.filter(function (v) { return v.lang.toLowerCase().indexOf(base) === 0; });
+    var pref = function (list) { return list.find(function (v) { return /google|natural|online/i.test(v.name); }) || list[0]; };
+    if (base === "es" && !exact.length) exact = vs.filter(function (v) { return /^es-(US|MX|419)/i.test(v.lang); });
+    return pref(exact) || pref(same) || null;
+  }
+  function langOfLine(line, fallback) {
+    if (/^\s*(english|inglés|ingles|inglês)\s*:/i.test(line)) return "en-US";
+    var g = guessLine(line);
+    if (!g) return "en-US";
+    var p = fallback || "";
+    if (p && p.slice(0, 2) === g) return p;
+    return { es: "es-US", pt: "pt-BR", it: "it-IT", fr: "fr-FR" }[g];
+  }
+  var orig = speechSynthesis.speak.bind(speechSynthesis);
+  speechSynthesis.speak = function (u) {
+    try {
+      if (u.__fixed) return orig(u);
+      var practice = practiceLang();
+      var text = String(u.text || "");
+      var lines = text.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+      var pieces = lines.map(function (l) { return { text: l.replace(/^\s*(english|inglés|ingles|inglês)\s*:\s*/i, ""), lang: langOfLine(l, practice) }; });
+      if (!pieces.some(function (p) { return p.lang !== "en-US"; })) return orig(u); // plain English answer: leave it alone
+      var last = pieces.length - 1;
+      pieces.forEach(function (p, i) {
+        var x = new SpeechSynthesisUtterance(p.text); x.__fixed = true; x.lang = p.lang;
+        var v = voiceFor(p.lang); if (v) x.voice = v;
+        x.rate = p.lang === "en-US" ? 1 : 0.92;
+        if (i === last) { x.onend = u.onend; x.onerror = u.onerror; }
+        if (i === 0) x.onstart = u.onstart;
+        orig(x);
+      });
+    } catch (e) { return orig(u); }
+  };
+  // Mic: listen in the practice language when one is picked or the chat is a practice chat.
+  ["SpeechRecognition", "webkitSpeechRecognition"].forEach(function (k) {
+    var R = window[k]; if (!R || !R.prototype || R.prototype.__fixed) return;
+    var start = R.prototype.start; R.prototype.__fixed = true;
+    R.prototype.start = function () { try { var p = practiceLang(); if (p && p !== "en-US") this.lang = p; } catch (e) {} return start.apply(this, arguments); };
+  });
+})();
+</script>
 </body>
 </html>
