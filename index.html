@@ -430,7 +430,7 @@ const QUICK = [
 document.querySelectorAll(".fundLink").forEach((a) => { a.onclick = (e) => { e.preventDefault(); const q = QUICK.find((x) => /Fundraising/.test(x.label)); if (!q) return; $("box").value = q.text; autosize(); $("box").focus(); }; });
 document.querySelectorAll(".grantLink").forEach((a) => { a.onclick = (e) => { e.preventDefault(); const q = QUICK.find((x) => /Small business grants/.test(x.label)); if (!q) return; $("box").value = q.text; autosize(); $("box").focus(); }; });
 /* ---------- language tutor: Jennifer's SwanPad brain now lives in Tatiana. Button, voice language, starter ---------- */
-const TUTOR_LANGS = [["Spanish","es-US"],["Mexican Spanish","es-MX"],["Cuban Spanish","es-US"],["Dominican Spanish","es-DO"],["French","fr-FR"],["Haitian Creole","fr-FR"],["Brazilian Portuguese","pt-BR"],["Italian","it-IT"],["English","en-US"]];
+const TUTOR_LANGS = [["Spanish","es-US"],["Mexican Spanish","es-MX"],["Cuban Spanish","es-US"],["Dominican Spanish","es-DO"],["French","fr-FR"],["Haitian Creole","ht-HT"],["Brazilian Portuguese","pt-BR"],["Italian","it-IT"],["English","en-US"]];
 const tutorGet = () => { try { return localStorage.getItem("tat_tutor_lang") || ""; } catch { return ""; } };
 const tutorSet = (v) => { try { if (v) localStorage.setItem("tat_tutor_lang", v); else localStorage.removeItem("tat_tutor_lang"); } catch {} };
 function pickVoice(u) {
