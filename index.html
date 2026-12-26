@@ -1123,7 +1123,7 @@ function applyFilter(ctx, W, H, f) {
   if (f === "none") return; const d = ctx.getImageData(0, 0, W, H), a = d.data;
   for (let i = 0; i < a.length; i += 4) {
     let r = a[i], g = a[i + 1], b = a[i + 2]; const y = 0.3 * r + 0.59 * g + 0.11 * b;
-    if (f === "bw") { r = g = b = y; } else if (f === "warm") { r *= 1.08; b *= 0.9; } else if (f === "cool") { r *= 0.92; b *= 1.08; }
+    if (f === "bw") { r = g = b = y; } else if (f === "sepia") { const r0 = r, g0 = g, b0 = b; r = 0.393 * r0 + 0.769 * g0 + 0.189 * b0; g = 0.349 * r0 + 0.686 * g0 + 0.168 * b0; b = 0.272 * r0 + 0.534 * g0 + 0.131 * b0; } else if (f === "warm") { r *= 1.08; b *= 0.9; } else if (f === "cool") { r *= 0.92; b *= 1.08; }
     else if (f === "bright") { r += 28; g += 28; b += 28; } else if (f === "contrast") { r = (r - 128) * 1.28 + 128; g = (g - 128) * 1.28 + 128; b = (b - 128) * 1.28 + 128; }
     else if (f === "vivid") { r = y + (r - y) * 1.45; g = y + (g - y) * 1.45; b = y + (b - y) * 1.45; }
     a[i] = r; a[i + 1] = g; a[i + 2] = b;
@@ -1149,8 +1149,8 @@ function paintStill(cv, scale) {
   const ctx = cv.getContext("2d", { willReadFrequently: true });
   ctx.fillStyle = $("mk_bg").value; ctx.fillRect(0, 0, W, H);
   if (mk.mode === "photo" && mk.stills[0]) { drawCover(ctx, mk.stills[0], 0, 0, W, H, +$("mk_zoom").value, +$("mk_px").value, +$("mk_py").value); applyFilter(ctx, W, H, $("mk_filter").value); }
-  else if (mk.mode === "collage") drawCollage(ctx, W, H, mk.stills, Math.round(+$("mk_gap").value * scale));
-  else if (mk.mode === "blend") drawBlend(ctx, W, H);
+  else if (mk.mode === "collage") { drawCollage(ctx, W, H, mk.stills, Math.round(+$("mk_gap").value * scale)); if (mk.stills.length) applyFilter(ctx, W, H, $("mk_filter").value); }
+  else if (mk.mode === "blend") { drawBlend(ctx, W, H); if (mk.blendA || mk.blendB) applyFilter(ctx, W, H, $("mk_filter").value); }
   drawBand(ctx, W, H, $("mk_text").value, $("mk_pos").value, $("mk_tcolor").value, Math.round(W * (+$("mk_tsize").value / 100)));
   return ctx;
 }
@@ -1229,6 +1229,31 @@ function drawLip(ctx, S, L, open, bob) {
 function gifFrame(ctx, S, style, t, o) {
   ctx.fillStyle = o.bg; ctx.fillRect(0, 0, S, S); const TAU = Math.PI * 2;
   const caption = (txt, y, size, col) => { ctx.font = "700 " + size + "px system-ui, -apple-system, Segoe UI, Roboto, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = col; wrapText(ctx, txt, S * 0.88).forEach((l, i) => ctx.fillText(l, S / 2, y + i * size * 1.2)); };
+  if (style === "anim") {
+    // Dec 26 2026: the picture AND the words move, each the way she picks (come close and back, slide, bounce...).
+    const ease = (x) => 0.5 - 0.5 * Math.cos(x * Math.PI), wave = 0.5 - 0.5 * Math.cos(t * TAU);
+    if (o.img) {
+      let k = 1, dx = 0, dy = 0; const pm = o.pm || "pulse";
+      if (pm === "pulse") k = 1 + 0.22 * wave; else if (pm === "in") k = 1 + 0.32 * ease(t); else if (pm === "out") k = 1.32 - 0.32 * ease(t);
+      else if (pm === "pan") { k = 1.28; dx = Math.sin(t * TAU) * S * 0.11; } else if (pm === "bounce") { k = 1.12; dy = S * 0.03 - Math.abs(Math.sin(t * TAU * 2)) * S * 0.06; }
+      ctx.save(); ctx.translate(S / 2 + dx, S / 2 + dy); ctx.scale(k, k); ctx.translate(-S / 2, -S / 2); drawCover(ctx, o.img, 0, 0, S, S); ctx.restore();
+      if (o.look && o.look !== "none") applyFilter(ctx, S, S, o.look);
+    }
+    let txt = String(o.text || "").trim(); if (!txt) return;
+    const wm = o.wm || "pulse"; if (wm === "type") txt = txt.slice(0, Math.max(1, Math.ceil(Math.min(1, t * 1.4) * txt.length)));
+    let size = S * 0.1; ctx.font = "800 " + size + "px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+    while (size > 22 && wrapText(ctx, String(o.text), S * 0.84).length * size * 1.2 > S * 0.42) { size -= 3; ctx.font = "800 " + size + "px system-ui, sans-serif"; }
+    const lines = wrapText(ctx, txt, S * 0.84), wide = Math.max(...lines.map((l) => ctx.measureText(l).width)), cy = o.img ? S * 0.74 : S * 0.5;
+    let k = 1, dx = 0, dy = 0, alpha = 1;
+    const kMax = Math.min(1.28, (S * 0.96) / Math.max(1, wide)); // never grow past the edges
+    if (wm === "pulse") k = 0.72 + (kMax - 0.72) * wave; else if (wm === "in") k = 0.25 + (Math.min(1.12, kMax) - 0.25) * ease(Math.min(1, t * 1.6));
+    else if (wm === "slide") dx = (S / 2 + wide / 2 + 10) - t * (S + wide + 20); else if (wm === "slidein") dx = -(1 - (1 - Math.pow(1 - Math.min(1, t / 0.45), 3))) * (S / 2 + wide / 2 + 10);
+    else if (wm === "bounce") dy = -Math.abs(Math.sin(t * TAU * 2)) * S * 0.07; else if (wm === "fade") alpha = Math.max(0, Math.sin(t * Math.PI));
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(S / 2 + dx, cy + dy); ctx.scale(k, k);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = Math.max(3, size * 0.14); ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.fillStyle = o.fg;
+    const y0 = -((lines.length - 1) * size * 1.2) / 2; lines.forEach((l, i) => { ctx.strokeText(l, 0, y0 + i * size * 1.2); ctx.fillText(l, 0, y0 + i * size * 1.2); });
+    ctx.restore(); return;
+  }
   if (style === "avatar") {
     const r = S * 0.3 * (1 + 0.05 * Math.sin(t * TAU)), cx = S / 2, cy = S * 0.42 - 12 * Math.abs(Math.sin(t * TAU));
     ctx.beginPath(); ctx.arc(cx, cy, r + S * 0.028 + S * 0.014 * Math.sin(t * 2 * TAU), 0, TAU); ctx.fillStyle = o.fg; ctx.fill();
@@ -1268,7 +1293,7 @@ async function encodeGif(st, o, say) {
   const { GIFEncoder, quantize, applyPalette } = await import("https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js");
   if (st === "lipsync") { say("Finding the face (first time takes a moment)..."); o.lip = await prepLip(o.img); }
   const S = 480, cv = document.createElement("canvas"); cv.width = cv.height = S; const ctx = cv.getContext("2d", { willReadFrequently: true }), enc = GIFEncoder();
-  const script = st === "lipsync" && String(o.text).trim().length > 0, tl = script ? lipTimeline(o.text) : null, N = script ? tl.length : 16;
+  const script = st === "lipsync" && String(o.text).trim().length > 0, tl = script ? lipTimeline(o.text) : null, N = script ? tl.length : st === "anim" ? 24 : 16;
   if (script && N > 150) throw new Error("toolong");
   let gpal = null, prev = null;
   if (script) { const grab = (open) => { o.cur = { open, cap: "" }; gifFrame(ctx, S, st, 0, o); return ctx.getImageData(0, 0, S, S).data; }; const a = grab(0), c = grab(1), both = new Uint8ClampedArray(a.length * 2); both.set(a); both.set(c, a.length); gpal = quantize(both, 127); gpal.push([0, 0, 0]); }
@@ -1280,7 +1305,7 @@ async function encodeGif(st, o, say) {
       else { const out = new Uint8Array(idx.length); for (let k = 0; k < idx.length; k++) out[k] = idx[k] === prev[k] ? 127 : idx[k]; enc.writeFrame(out, S, S, { delay: 100, transparent: true, transparentIndex: 127, dispose: 1 }); }
       prev = idx;
     }
-    else { const pal = quantize(data, 96); enc.writeFrame(applyPalette(data, pal), S, S, { palette: pal, delay: 90 }); }
+    else { const pal = quantize(data, 96); enc.writeFrame(applyPalette(data, pal), S, S, { palette: pal, delay: st === "anim" ? 70 : 90 }); }
     say("Making your GIF... " + (i + 1) + " of " + N); if (i % 3 === 2) await new Promise((r) => setTimeout(r, 0));
   }
   enc.finish(); return new Blob([enc.bytes()], { type: "image/gif" });
@@ -1288,10 +1313,11 @@ async function encodeGif(st, o, say) {
 async function makeGif() {
   const st = $("mk_gstyle").value, msg = $("mk_gmsg"), text = $("mk_gtext").value.trim() || " ";
   if ((st === "avatar" || st === "zoom" || st === "lipsync") && !mk.gifImg) { msg.textContent = "Pick a photo first for this style."; return; }
+  if (st === "anim" && !mk.gifImg && !$("mk_gtext").value.trim()) { msg.textContent = "Pick a photo, write your words, or both."; return; }
   if (/^w/.test(st) && !$("mk_gtext").value.trim()) { msg.textContent = "Write your words first, in the Words box."; $("mk_gtext").focus(); return; }
   msg.textContent = "Making your GIF..."; $("mk_gmake").disabled = true;
   try {
-    mk.gifBlob = await encodeGif(st, { text, bg: $("mk_gbg").value, fg: $("mk_gfg").value, img: mk.gifImg }, (t) => { msg.textContent = t; });
+    mk.gifBlob = await encodeGif(st, { text, bg: $("mk_gbg").value, fg: $("mk_gfg").value, img: mk.gifImg, pm: $("mk_gpm").value, wm: $("mk_gwm").value, look: $("mk_glook").value }, (t) => { msg.textContent = t; });
     if (mk.gifUrl) URL.revokeObjectURL(mk.gifUrl); mk.gifUrl = URL.createObjectURL(mk.gifBlob);
     $("mk_gprev").src = mk.gifUrl; $("mk_gprev").classList.remove("hide"); $("mk_gsave").classList.remove("hide"); msg.textContent = "Done. Press and hold or tap Save.";
   } catch (e) { msg.textContent = gifErr(e); }
@@ -1391,14 +1417,14 @@ function renderMake() {
     "<div id='mk_still' class='tp'><label id='mk_fileslbl'>Your picture (photo or screenshot)<input type='file' id='mk_files' accept='image/*,.heic,.heif' multiple></label>" +
     "<canvas id='mk_cv' aria-label='Preview'></canvas><div id='mk_ai' class='tp' style='border:1px solid var(--line);border-radius:12px;padding:10px'><b>&#10024; Smart edits</b><select id='mk_aimode' aria-label='Smart edit'><option value='remove'>Remove someone or something</option><option value='bgcolor'>New background: a color</option><option value='bgphoto'>New background: another picture</option><option value='background'>New background: describe it</option><option value='restore'>Fix an old or damaged photo</option></select><input id='mk_aitext' placeholder='Who or what to remove? (for example: the man on the right)' maxlength='300' aria-label='Smart edit details'><div id='mk_aicolor' class='hide'><div class='trow' id='mk_swatches' style='flex-wrap:wrap;gap:6px'></div><label>Or any color<input type='color' id='mk_aicol' value='#ffffff'></label></div><label id='mk_aibgl' class='hide'>Background picture<input type='file' id='mk_aibg' accept='image/*,.heic,.heif'></label><div class='trow'><button class='sm main' id='mk_aigo' type='button'>Do it</button><button class='sm hide' id='mk_aiundo' type='button'>Undo the smart edit</button></div><p class='tnote' id='mk_aimsg' role='status'></p></div>" +
     "<div class='trow'><select id='mk_size' aria-label='Size'><option value='sq'>Square</option><option value='story'>Story or reel cover</option><option value='wide'>Wide (banner or link)</option></select>" +
-    "<select id='mk_filter' aria-label='Look'><option value='none'>No filter</option><option value='bw'>Black and white</option><option value='warm'>Warm</option><option value='cool'>Cool</option><option value='bright'>Brighter</option><option value='contrast'>More contrast</option><option value='vivid'>Vivid</option></select></div>" +
+    "<div id='mk_looks' class='trow' role='group' aria-label='Original, sepia or black and white'><button class='sm main' type='button' data-look='none'>Original</button><button class='sm' type='button' data-look='sepia'>Sepia</button><button class='sm' type='button' data-look='bw'>Black and white</button></div><select id='mk_filter' aria-label='Color look'><option value='none'>&#127912; Color look: original</option><option value='bw'>Black and white</option><option value='sepia'>Sepia (old-photo brown)</option><option value='warm'>Warm</option><option value='cool'>Cool</option><option value='bright'>Brighter</option><option value='contrast'>More contrast</option><option value='vivid'>Vivid</option></select></div>" +
     "<div id='mk_photoctl' class='tp'><label>Zoom<input type='range' id='mk_zoom' min='1' max='3' step='0.05' value='1'></label><label>Left or right<input type='range' id='mk_px' min='-1' max='1' step='0.05' value='0'></label><label>Up or down<input type='range' id='mk_py' min='-1' max='1' step='0.05' value='0'></label></div>" +
     "<div id='mk_blendctl' class='tp hide'><label>Bottom picture (faded)<input type='file' id='mk_bfa' accept='image/*,.heic,.heif'></label><label>Top picture<input type='file' id='mk_bfb' accept='image/*,.heic,.heif'></label><label>Fade the bottom picture<input type='range' id='mk_bfade' min='0.15' max='1' step='0.05' value='0.5'></label><label><span><input type='checkbox' id='mk_bbw'> Bottom in black and white</span></label><label>Contrast of the top picture<input type='range' id='mk_bcon' min='1' max='2.2' step='0.05' value='1.4'></label><label>How strong the top picture is<input type='range' id='mk_btop' min='0.2' max='1' step='0.05' value='0.75'></label><select id='mk_bmode' aria-label='Blend style'><option value='screen'>Dreamy (light)</option><option value='overlay'>Bold</option><option value='multiply'>Dark and moody</option><option value='soft-light'>Soft</option><option value='lighten'>Glow</option><option value='source-over'>Plain on top</option></select></div><div id='mk_colctl' class='tp hide'><label>Space between pictures<input type='range' id='mk_gap' min='0' max='40' step='2' value='12'></label><label>Background color<input type='color' id='mk_bg' value='#ffffff'></label></div>" +
     "<label>Words on the picture<input id='mk_text' placeholder='Write your words or sentence here' maxlength='160' aria-label='Words on the picture'></label>" +
     "<div class='trow'><select id='mk_pos' aria-label='Where the words go'><option value='bottom'>Words at bottom</option><option value='center'>Words in middle</option><option value='top'>Words at top</option></select><select id='mk_tcolor' aria-label='Word color'><option value='#ffffff'>White words</option><option value='#ffd84d'>Yellow words</option><option value='#9fd8ff'>Light blue words</option></select></div>" +
     "<label>Word size<input type='range' id='mk_tsize' min='4' max='12' step='0.5' value='7'></label><div class='trow'><button class='sm main' id='mk_save' type='button'>Save or share picture</button><button class='sm' id='mk_totray' type='button'>&#10133; Add to slideshow</button><button class='sm' id='mk_reset' type='button'>&#128465; Delete and start over</button></div><p class='tnote' id='mk_msg' role='status'></p></div>" +
-    "<div id='mk_gif' class='tp hide'><select id='mk_gstyle' aria-label='GIF style'><option value='wbounce'>Bouncing words (on your photo or a color)</option><option value='wfade'>Words that appear and disappear</option><option value='wtype'>Words that type themselves</option><option value='wstill'>Still words on your photo</option><option value='avatar'>Avatar: your photo in a circle, bouncing</option><option value='zoom'>Photo that slowly zooms, with words</option><option value='lipsync'>Talking photo: the lips say your script, no sound (front-facing photo)</option><option value='slide'>Words that slide in</option><option value='blink'>Blinking banner</option></select>" +
-    "<label>Photo or screenshot (needed for avatar, zoom and talking photo)<input type='file' id='mk_gfile' accept='image/*,.heic,.heif'></label><button class='sm' id='mk_guse' type='button'>Use my picture from Edit a photo</button><label>Words<input id='mk_gtext' placeholder='Write your words or sentence (talking photo: the script, up to about 35 words)' maxlength='240' aria-label='GIF words'></label>" +
+    "<div id='mk_gif' class='tp hide'><select id='mk_gstyle' aria-label='GIF style'><option value='anim'>&#127916; Moving picture and moving words (choose below)</option><option value='wbounce'>Bouncing words (on your photo or a color)</option><option value='wfade'>Words that appear and disappear</option><option value='wtype'>Words that type themselves</option><option value='wstill'>Still words on your photo</option><option value='avatar'>Avatar: your photo in a circle, bouncing</option><option value='zoom'>Photo that slowly zooms, with words</option><option value='lipsync'>Talking photo: the lips say your script, no sound (front-facing photo)</option><option value='slide'>Words that slide in</option><option value='blink'>Blinking banner</option></select>" +
+    "<label>Photo or screenshot (needed for avatar, zoom and talking photo)<input type='file' id='mk_gfile' accept='image/*,.heic,.heif'></label><button class='sm' id='mk_guse' type='button'>Use my picture from Edit a photo</button><div id='mk_gmove' class='trow'><label style='flex:1'>Picture movement<select id='mk_gpm' aria-label='Picture movement'><option value='pulse'>Comes close, then goes back</option><option value='in'>Slowly comes toward you</option><option value='out'>Slowly moves away</option><option value='pan'>Slides side to side</option><option value='bounce'>Bounces</option><option value='none'>Stays still</option></select></label><label style='flex:1'>Words movement<select id='mk_gwm' aria-label='Words movement'><option value='pulse'>Come close, then go back</option><option value='in'>Fly in toward you</option><option value='slide'>Slide across the screen</option><option value='slidein'>Slide in from the side</option><option value='bounce'>Bounce</option><option value='fade'>Appear and disappear</option><option value='type'>Type themselves</option><option value='still'>Stay still</option></select></label><label style='flex:1'>Picture look<select id='mk_glook' aria-label='Picture look'><option value='none'>Original color</option><option value='bw'>Black and white</option><option value='sepia'>Sepia</option></select></label></div><label>Words<input id='mk_gtext' placeholder='Write your words or sentence (talking photo: the script, up to about 35 words)' maxlength='240' aria-label='GIF words'></label>" +
     "<div class='trow'><label style='flex:1'>Background<input type='color' id='mk_gbg' value='#16314f'></label><label style='flex:1'>Words and ring<input type='color' id='mk_gfg' value='#ffd84d'></label></div>" +
     "<button class='sm main' id='mk_gmake' type='button'>Make my GIF</button><p class='tnote' id='mk_gmsg' role='status'></p><img id='mk_gprev' class='gifprev hide' alt='Your GIF'><div class='trow'><button class='sm main hide' id='mk_gsave' type='button'>Save or share GIF</button><button class='sm' id='mk_greset' type='button'>&#128465; Delete and start over</button></div></div>" +
     "<p class='tnote'>Your pictures stay on this phone. Only a Smart edit sends the picture, when you tap Do it. Square GIFs work best on social media.</p>";
@@ -1409,7 +1435,7 @@ function renderMake() {
     $("mk_still").classList.toggle("hide", !still); $("mk_gif").classList.toggle("hide", mk.mode !== "gif"); $("mk_create").classList.toggle("hide", mk.mode !== "create"); $("mk_show").classList.toggle("hide", mk.mode !== "show");
     $("mk_blendctl").classList.toggle("hide", mk.mode !== "blend"); $("mk_fileslbl").classList.toggle("hide", mk.mode === "blend"); if (mk.mode === "show") paintStrip();
     $("mk_photoctl").classList.toggle("hide", mk.mode !== "photo"); $("mk_colctl").classList.toggle("hide", mk.mode !== "collage");
-    $("mk_filter").classList.toggle("hide", mk.mode !== "photo"); $("mk_files").multiple = mk.mode === "collage"; $("mk_ai").classList.toggle("hide", mk.mode !== "photo");
+    $("mk_filter").classList.toggle("hide", !["photo", "collage", "blend"].includes(mk.mode)); $("mk_looks").classList.toggle("hide", !["photo", "collage", "blend"].includes(mk.mode)); $("mk_files").multiple = mk.mode === "collage"; $("mk_ai").classList.toggle("hide", mk.mode !== "photo");
     $("mk_fileslbl").firstChild.textContent = mk.mode === "collage" ? "Your pictures (add 2 to 6, one at a time or several at once)" : "Your picture (photo or screenshot)"; mkRepaint();
   });
   for (const id of ["mk_size", "mk_filter", "mk_zoom", "mk_px", "mk_py", "mk_gap", "mk_bg", "mk_text", "mk_pos", "mk_tcolor", "mk_tsize", "mk_bfade", "mk_bcon", "mk_btop", "mk_bmode", "mk_bbw"]) { $(id).oninput = mkRepaint; $(id).onchange = mkRepaint; }
@@ -1434,6 +1460,11 @@ function renderMake() {
     const cv = document.createElement("canvas"); paintStill(cv, 1); cv.toBlob((b) => b ? saveBlob(b, "picture.png") : ($("mk_msg").textContent = "Could not save that picture."), "image/png");
   };
   $("mk_gfile").onchange = async () => { try { mk.gifImg = await loadImg($("mk_gfile").files[0]); $("mk_gmsg").textContent = ""; } catch (e) { mk.gifImg = null; $("mk_gmsg").textContent = e.message; } };
+  { const gm = () => $("mk_gmove").classList.toggle("hide", $("mk_gstyle").value !== "anim"); $("mk_gstyle").addEventListener("change", gm); gm(); }
+  { // Dec 26 2026 (Tania: "original, sepia or black and white" for picture editing too): one tap, works for photo, collage and blend
+    const marks = () => document.querySelectorAll("#mk_looks button").forEach((b) => b.classList.toggle("main", b.dataset.look === $("mk_filter").value));
+    document.querySelectorAll("#mk_looks button").forEach((b) => { b.onclick = () => { $("mk_filter").value = b.dataset.look; marks(); mkRepaint(); }; });
+    $("mk_filter").addEventListener("change", marks); }
   $("mk_gmake").onclick = makeGif; $("mk_gsave").onclick = () => mk.gifBlob && saveBlob(mk.gifBlob, "animation.gif");
   // Dec 25 2026: delete and start over, smart edits, and using the edited picture in a GIF
   $("mk_reset").onclick = () => {
