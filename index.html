@@ -1144,11 +1144,41 @@ function drawCollage(ctx, W, H, imgs, gap) {
   const rh = (H - gap * (rowsByN.length + 1)) / rowsByN.length; let k = 0;
   rowsByN.forEach((cnt, r) => { const cw = (W - gap * (cnt + 1)) / cnt; for (let c = 0; c < cnt; c++) drawCover(ctx, imgs[k++], gap + c * (cw + gap), gap + r * (rh + gap), cw, rh); });
 }
+// Dec 30 2026 (Tania: "I would choose a section of a colored picture to make it black and white"): Color splash. She paints the part of a
+// photo that gets the chosen look (Sepia or Black and white); the rest keeps its color. Strokes are stored as fractions of the picture,
+// so the small preview and the full-size save look the same. Nothing here changes the original photo.
+const spState = () => (mk.sp || (mk.sp = { strokes: [], tool: "paint", cur: null }));
+function splashOn() { return mk.mode === "photo" && !!$("mk_sp_on") && $("mk_sp_on").checked; }
+function splashMask(W, H) {
+  const k = 1 + +$("mk_sp_soft").value * 7, lw = Math.max(8, Math.round(W / k)), lh = Math.max(8, Math.round(H / k));
+  const s = document.createElement("canvas"); s.width = lw; s.height = lh; const c = s.getContext("2d");
+  c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = "#fff";
+  for (const st of spState().strokes) {
+    c.globalCompositeOperation = st.t === "erase" ? "destination-out" : "source-over"; c.lineWidth = Math.max(1, st.w * lw);
+    const p = st.pts; c.beginPath(); c.moveTo(p[0][0] * lw, p[0][1] * lh);
+    if (p.length === 1) c.lineTo(p[0][0] * lw + 0.01, p[0][1] * lh); else for (let i = 1; i < p.length; i++) c.lineTo(p[i][0] * lw, p[i][1] * lh);
+    c.stroke();
+  }
+  const b = document.createElement("canvas"); b.width = W; b.height = H; const x = b.getContext("2d", { willReadFrequently: true });
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(s, 0, 0, W, H);
+  return x.getImageData(0, 0, W, H).data;
+}
+function splashApply(ctx, W, H, f) {
+  if (!splashOn()) { applyFilter(ctx, W, H, f); return; }
+  if (f === "none" || !spState().strokes.length) return;
+  const o = ctx.getImageData(0, 0, W, H).data; applyFilter(ctx, W, H, f);
+  const out = ctx.getImageData(0, 0, W, H), p = out.data, m = splashMask(W, H), inv = $("mk_sp_inv").checked;
+  for (let i = 0; i < p.length; i += 4) {
+    let k = m[i + 3] / 255; if (inv) k = 1 - k; if (k >= 1) continue;
+    p[i] = o[i] + (p[i] - o[i]) * k; p[i + 1] = o[i + 1] + (p[i + 1] - o[i + 1]) * k; p[i + 2] = o[i + 2] + (p[i + 2] - o[i + 2]) * k;
+  }
+  ctx.putImageData(out, 0, 0);
+}
 function paintStill(cv, scale) {
   const [bw, bh] = SIZES[$("mk_size").value], W = Math.round(bw * scale), H = Math.round(bh * scale); cv.width = W; cv.height = H;
   const ctx = cv.getContext("2d", { willReadFrequently: true });
   ctx.fillStyle = $("mk_bg").value; ctx.fillRect(0, 0, W, H);
-  if (mk.mode === "photo" && mk.stills[0]) { drawCover(ctx, mk.stills[0], 0, 0, W, H, +$("mk_zoom").value, +$("mk_px").value, +$("mk_py").value); applyFilter(ctx, W, H, $("mk_filter").value); }
+  if (mk.mode === "photo" && mk.stills[0]) { drawCover(ctx, mk.stills[0], 0, 0, W, H, +$("mk_zoom").value, +$("mk_px").value, +$("mk_py").value); splashApply(ctx, W, H, $("mk_filter").value); }
   else if (mk.mode === "collage") { drawCollage(ctx, W, H, mk.stills, Math.round(+$("mk_gap").value * scale)); if (mk.stills.length) applyFilter(ctx, W, H, $("mk_filter").value); }
   else if (mk.mode === "blend") { drawBlend(ctx, W, H); if (mk.blendA || mk.blendB) applyFilter(ctx, W, H, $("mk_filter").value); }
   drawBand(ctx, W, H, $("mk_text").value, $("mk_pos").value, $("mk_tcolor").value, Math.round(W * (+$("mk_tsize").value / 100)));
@@ -1418,6 +1448,7 @@ function renderMake() {
     "<canvas id='mk_cv' aria-label='Preview'></canvas><div id='mk_ai' class='tp' style='border:1px solid var(--line);border-radius:12px;padding:10px'><b>&#10024; Smart edits</b><select id='mk_aimode' aria-label='Smart edit'><option value='remove'>Remove someone or something</option><option value='bgcolor'>New background: a color</option><option value='bgphoto'>New background: another picture</option><option value='background'>New background: describe it</option><option value='restore'>Fix an old or damaged photo</option></select><input id='mk_aitext' placeholder='Who or what to remove? (for example: the man on the right)' maxlength='300' aria-label='Smart edit details'><div id='mk_aicolor' class='hide'><div class='trow' id='mk_swatches' style='flex-wrap:wrap;gap:6px'></div><label>Or any color<input type='color' id='mk_aicol' value='#ffffff'></label></div><label id='mk_aibgl' class='hide'>Background picture<input type='file' id='mk_aibg' accept='image/*,.heic,.heif'></label><div class='trow'><button class='sm main' id='mk_aigo' type='button'>Do it</button><button class='sm hide' id='mk_aiundo' type='button'>Undo the smart edit</button></div><p class='tnote' id='mk_aimsg' role='status'></p></div>" +
     "<div class='trow'><select id='mk_size' aria-label='Size'><option value='sq'>Square</option><option value='story'>Story or reel cover</option><option value='wide'>Wide (banner or link)</option></select>" +
     "<div id='mk_looks' class='trow' role='group' aria-label='Original, sepia or black and white'><button class='sm main' type='button' data-look='none'>Original</button><button class='sm' type='button' data-look='sepia'>Sepia</button><button class='sm' type='button' data-look='bw'>Black and white</button></div><select id='mk_filter' aria-label='Color look'><option value='none'>&#127912; Color look: original</option><option value='bw'>Black and white</option><option value='sepia'>Sepia (old-photo brown)</option><option value='warm'>Warm</option><option value='cool'>Cool</option><option value='bright'>Brighter</option><option value='contrast'>More contrast</option><option value='vivid'>Vivid</option></select></div>" +
+    "<div id='mk_splashctl' class='tp' style='border:1px solid var(--line);border-radius:12px;padding:10px'><label><span><input type='checkbox' id='mk_sp_on'> &#127912; <b>Color splash</b>: change only part of the picture</span></label><div id='mk_sp_box' class='tp hide'><p class='tnote'>Pick Sepia or Black and white above, then paint with your finger over the part you want changed. The rest of the picture keeps its color.</p><div class='trow'><button class='sm main' type='button' data-sp='paint'>Paint</button><button class='sm' type='button' data-sp='erase'>Erase</button><button class='sm' type='button' id='mk_sp_undo'>Undo</button><button class='sm' type='button' id='mk_sp_clear'>Clear</button></div><label>Brush size<input type='range' id='mk_sp_size' min='2' max='25' step='1' value='9'></label><label>Soft edge<input type='range' id='mk_sp_soft' min='0' max='1' step='0.05' value='0.35'></label><label><span><input type='checkbox' id='mk_sp_inv'> Flip it: keep the painted part in color and change everything else</span></label></div></div>" +
     "<div id='mk_photoctl' class='tp'><label>Zoom<input type='range' id='mk_zoom' min='1' max='3' step='0.05' value='1'></label><label>Left or right<input type='range' id='mk_px' min='-1' max='1' step='0.05' value='0'></label><label>Up or down<input type='range' id='mk_py' min='-1' max='1' step='0.05' value='0'></label></div>" +
     "<div id='mk_blendctl' class='tp hide'><label>Bottom picture (faded)<input type='file' id='mk_bfa' accept='image/*,.heic,.heif'></label><label>Top picture<input type='file' id='mk_bfb' accept='image/*,.heic,.heif'></label><label>Fade the bottom picture<input type='range' id='mk_bfade' min='0.15' max='1' step='0.05' value='0.5'></label><label><span><input type='checkbox' id='mk_bbw'> Bottom in black and white</span></label><label>Contrast of the top picture<input type='range' id='mk_bcon' min='1' max='2.2' step='0.05' value='1.4'></label><label>How strong the top picture is<input type='range' id='mk_btop' min='0.2' max='1' step='0.05' value='0.75'></label><select id='mk_bmode' aria-label='Blend style'><option value='screen'>Dreamy (light)</option><option value='overlay'>Bold</option><option value='multiply'>Dark and moody</option><option value='soft-light'>Soft</option><option value='lighten'>Glow</option><option value='source-over'>Plain on top</option></select></div><div id='mk_colctl' class='tp hide'><label>Space between pictures<input type='range' id='mk_gap' min='0' max='40' step='2' value='12'></label><label>Background color<input type='color' id='mk_bg' value='#ffffff'></label></div>" +
     "<label>Words on the picture<input id='mk_text' placeholder='Write your words or sentence here' maxlength='160' aria-label='Words on the picture'></label>" +
@@ -1434,7 +1465,7 @@ function renderMake() {
     const still = ["photo", "collage", "blend"].includes(mk.mode);
     $("mk_still").classList.toggle("hide", !still); $("mk_gif").classList.toggle("hide", mk.mode !== "gif"); $("mk_create").classList.toggle("hide", mk.mode !== "create"); $("mk_show").classList.toggle("hide", mk.mode !== "show");
     $("mk_blendctl").classList.toggle("hide", mk.mode !== "blend"); $("mk_fileslbl").classList.toggle("hide", mk.mode === "blend"); if (mk.mode === "show") paintStrip();
-    $("mk_photoctl").classList.toggle("hide", mk.mode !== "photo"); $("mk_colctl").classList.toggle("hide", mk.mode !== "collage");
+    $("mk_photoctl").classList.toggle("hide", mk.mode !== "photo"); $("mk_splashctl").classList.toggle("hide", mk.mode !== "photo"); if (mk.spSync) mk.spSync(); $("mk_colctl").classList.toggle("hide", mk.mode !== "collage");
     $("mk_filter").classList.toggle("hide", !["photo", "collage", "blend"].includes(mk.mode)); $("mk_looks").classList.toggle("hide", !["photo", "collage", "blend"].includes(mk.mode)); $("mk_files").multiple = mk.mode === "collage"; $("mk_ai").classList.toggle("hide", mk.mode !== "photo");
     $("mk_fileslbl").firstChild.textContent = mk.mode === "collage" ? "Your pictures (add 2 to 6, one at a time or several at once)" : "Your picture (photo or screenshot)"; mkRepaint();
   });
@@ -1465,6 +1496,22 @@ function renderMake() {
     const marks = () => document.querySelectorAll("#mk_looks button").forEach((b) => b.classList.toggle("main", b.dataset.look === $("mk_filter").value));
     document.querySelectorAll("#mk_looks button").forEach((b) => { b.onclick = () => { $("mk_filter").value = b.dataset.look; marks(); mkRepaint(); }; });
     $("mk_filter").addEventListener("change", marks); }
+  // Dec 30 2026 Color splash: paint on the preview with a finger or the mouse
+  { const cv = $("mk_cv");
+    const sync = () => { const on = splashOn(); $("mk_sp_box").classList.toggle("hide", !on); cv.style.touchAction = on ? "none" : ""; cv.style.cursor = on ? "crosshair" : ""; mkRepaint(); };
+    mk.spSync = sync; $("mk_sp_on").onchange = sync;
+    document.querySelectorAll("#mk_splashctl [data-sp]").forEach((b) => { b.onclick = () => { spState().tool = b.dataset.sp; document.querySelectorAll("#mk_splashctl [data-sp]").forEach((x) => x.classList.toggle("main", x === b)); }; });
+    $("mk_sp_undo").onclick = () => { spState().strokes.pop(); mkRepaint(); };
+    $("mk_sp_clear").onclick = () => { spState().strokes = []; mkRepaint(); };
+    for (const id of ["mk_sp_size", "mk_sp_soft", "mk_sp_inv"]) { $(id).oninput = mkRepaint; $(id).onchange = mkRepaint; }
+    const at = (e) => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+    cv.addEventListener("pointerdown", (e) => { if (!splashOn() || !mk.stills[0]) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ } const s = spState(); s.cur = { t: s.tool, w: +$("mk_sp_size").value / 100, pts: [at(e)] }; s.strokes.push(s.cur); mkRepaint(); });
+    cv.addEventListener("pointermove", (e) => { const s = spState(); if (!s.cur) return; s.cur.pts.push(at(e)); mkRepaint(); });
+    const end = () => { spState().cur = null; };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+    // a new picture, or "delete and start over", wipes the painted part so it can never land on the wrong photo
+    $("mk_files").addEventListener("change", () => { const s = spState(); s.strokes = []; s.cur = null; });
+    $("mk_reset").addEventListener("click", () => { const s = spState(); s.strokes = []; s.cur = null; $("mk_sp_on").checked = false; sync(); }); }
   $("mk_gmake").onclick = makeGif; $("mk_gsave").onclick = () => mk.gifBlob && saveBlob(mk.gifBlob, "animation.gif");
   // Dec 25 2026: delete and start over, smart edits, and using the edited picture in a GIF
   $("mk_reset").onclick = () => {
