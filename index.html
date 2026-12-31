@@ -1147,13 +1147,14 @@ function drawCollage(ctx, W, H, imgs, gap) {
 // Dec 30 2026 (Tania: "I would choose a section of a colored picture to make it black and white"): Color splash. She paints the part of a
 // photo that gets the chosen look (Sepia or Black and white); the rest keeps its color. Strokes are stored as fractions of the picture,
 // so the small preview and the full-size save look the same. Nothing here changes the original photo.
-const spState = () => (mk.sp || (mk.sp = { strokes: [], tool: "paint", cur: null }));
+const spState = () => (mk.sp || (mk.sp = { strokes: [], tool: "paint", cur: null, color: "#e63946" }));
 function splashOn() { return mk.mode === "photo" && !!$("mk_sp_on") && $("mk_sp_on").checked; }
 function splashMask(W, H) {
   const k = 1 + +$("mk_sp_soft").value * 7, lw = Math.max(8, Math.round(W / k)), lh = Math.max(8, Math.round(H / k));
   const s = document.createElement("canvas"); s.width = lw; s.height = lh; const c = s.getContext("2d");
   c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = "#fff";
   for (const st of spState().strokes) {
+    if (st.t === "color") continue;
     c.globalCompositeOperation = st.t === "erase" ? "destination-out" : "source-over"; c.lineWidth = Math.max(1, st.w * lw);
     const p = st.pts; c.beginPath(); c.moveTo(p[0][0] * lw, p[0][1] * lh);
     if (p.length === 1) c.lineTo(p[0][0] * lw + 0.01, p[0][1] * lh); else for (let i = 1; i < p.length; i++) c.lineTo(p[i][0] * lw, p[i][1] * lh);
@@ -1163,9 +1164,8 @@ function splashMask(W, H) {
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(s, 0, 0, W, H);
   return x.getImageData(0, 0, W, H).data;
 }
-function splashApply(ctx, W, H, f) {
-  if (!splashOn()) { applyFilter(ctx, W, H, f); return; }
-  if (f === "none" || !spState().strokes.length) return;
+function splashLook(ctx, W, H, f) {
+  if (f === "none" || !spState().strokes.some((s) => s.t === "paint")) return;
   const o = ctx.getImageData(0, 0, W, H).data; applyFilter(ctx, W, H, f);
   const out = ctx.getImageData(0, 0, W, H), p = out.data, m = splashMask(W, H), inv = $("mk_sp_inv").checked;
   for (let i = 0; i < p.length; i += 4) {
@@ -1173,6 +1173,33 @@ function splashApply(ctx, W, H, f) {
     p[i] = o[i] + (p[i] - o[i]) * k; p[i + 1] = o[i + 1] + (p[i + 1] - o[i + 1]) * k; p[i + 2] = o[i + 2] + (p[i + 2] - o[i + 2]) * k;
   }
   ctx.putImageData(out, 0, 0);
+}
+// Dec 30 2026 (Tania: "select a color and add it to my image that I will put black and white or sepia ... multiple color selections"): colors painted onto the
+// look. The color tool paints a chosen color, and the "color" blend mode lays that hue on the picture while keeping its light and dark, so a gray or sepia area
+// turns into that color without going flat. Erase takes color away too. Colors are stored as fractions of the picture, like the other strokes.
+function splashTint(W, H) {
+  const k = 1 + +$("mk_sp_soft").value * 7, lw = Math.max(8, Math.round(W / k)), lh = Math.max(8, Math.round(H / k));
+  const s = document.createElement("canvas"); s.width = lw; s.height = lh; const c = s.getContext("2d");
+  c.lineCap = "round"; c.lineJoin = "round"; let any = false;
+  for (const st of spState().strokes) {
+    if (st.t === "paint") continue;
+    if (st.t === "erase") { c.globalCompositeOperation = "destination-out"; c.strokeStyle = "#000"; } else { c.globalCompositeOperation = "source-over"; c.strokeStyle = st.c || "#e63946"; any = true; }
+    c.lineWidth = Math.max(1, st.w * lw);
+    const p = st.pts; c.beginPath(); c.moveTo(p[0][0] * lw, p[0][1] * lh);
+    if (p.length === 1) c.lineTo(p[0][0] * lw + 0.01, p[0][1] * lh); else for (let i = 1; i < p.length; i++) c.lineTo(p[i][0] * lw, p[i][1] * lh);
+    c.stroke();
+  }
+  if (!any) return null;
+  const b = document.createElement("canvas"); b.width = W; b.height = H; const x = b.getContext("2d");
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(s, 0, 0, W, H);
+  return b;
+}
+function splashApply(ctx, W, H, f) {
+  if (!splashOn()) { applyFilter(ctx, W, H, f); return; }
+  if (!spState().strokes.length) return;
+  splashLook(ctx, W, H, f);
+  const tint = splashTint(W, H);
+  if (tint) { ctx.save(); ctx.globalCompositeOperation = "color"; ctx.drawImage(tint, 0, 0); ctx.restore(); }
 }
 function paintStill(cv, scale) {
   const [bw, bh] = SIZES[$("mk_size").value], W = Math.round(bw * scale), H = Math.round(bh * scale); cv.width = W; cv.height = H;
@@ -1448,7 +1475,7 @@ function renderMake() {
     "<canvas id='mk_cv' aria-label='Preview'></canvas><div id='mk_ai' class='tp' style='border:1px solid var(--line);border-radius:12px;padding:10px'><b>&#10024; Smart edits</b><select id='mk_aimode' aria-label='Smart edit'><option value='remove'>Remove someone or something</option><option value='bgcolor'>New background: a color</option><option value='bgphoto'>New background: another picture</option><option value='background'>New background: describe it</option><option value='restore'>Fix an old or damaged photo</option></select><input id='mk_aitext' placeholder='Who or what to remove? (for example: the man on the right)' maxlength='300' aria-label='Smart edit details'><div id='mk_aicolor' class='hide'><div class='trow' id='mk_swatches' style='flex-wrap:wrap;gap:6px'></div><label>Or any color<input type='color' id='mk_aicol' value='#ffffff'></label></div><label id='mk_aibgl' class='hide'>Background picture<input type='file' id='mk_aibg' accept='image/*,.heic,.heif'></label><div class='trow'><button class='sm main' id='mk_aigo' type='button'>Do it</button><button class='sm hide' id='mk_aiundo' type='button'>Undo the smart edit</button></div><p class='tnote' id='mk_aimsg' role='status'></p></div>" +
     "<div class='trow'><select id='mk_size' aria-label='Size'><option value='sq'>Square</option><option value='story'>Story or reel cover</option><option value='wide'>Wide (banner or link)</option></select>" +
     "<div id='mk_looks' class='trow' role='group' aria-label='Original, sepia or black and white'><button class='sm main' type='button' data-look='none'>Original</button><button class='sm' type='button' data-look='sepia'>Sepia</button><button class='sm' type='button' data-look='bw'>Black and white</button></div><select id='mk_filter' aria-label='Color look'><option value='none'>&#127912; Color look: original</option><option value='bw'>Black and white</option><option value='sepia'>Sepia (old-photo brown)</option><option value='warm'>Warm</option><option value='cool'>Cool</option><option value='bright'>Brighter</option><option value='contrast'>More contrast</option><option value='vivid'>Vivid</option></select></div>" +
-    "<div id='mk_splashctl' class='tp' style='border:1px solid var(--line);border-radius:12px;padding:10px'><label><span><input type='checkbox' id='mk_sp_on'> &#127912; <b>Color splash</b>: change only part of the picture</span></label><div id='mk_sp_box' class='tp hide'><p class='tnote'>Pick Sepia or Black and white above, then paint with your finger over the part you want changed. The rest of the picture keeps its color.</p><div class='trow'><button class='sm main' type='button' data-sp='paint'>Paint</button><button class='sm' type='button' data-sp='erase'>Erase</button><button class='sm' type='button' id='mk_sp_undo'>Undo</button><button class='sm' type='button' id='mk_sp_clear'>Clear</button></div><label>Brush size<input type='range' id='mk_sp_size' min='2' max='25' step='1' value='9'></label><label>Soft edge<input type='range' id='mk_sp_soft' min='0' max='1' step='0.05' value='0.35'></label><label><span><input type='checkbox' id='mk_sp_inv'> Flip it: keep the painted part in color and change everything else</span></label></div></div>" +
+    "<div id='mk_splashctl' class='tp' style='border:1px solid var(--line);border-radius:12px;padding:10px'><label><span><input type='checkbox' id='mk_sp_on'> &#127912; <b>Color splash</b>: change only part of the picture</span></label><div id='mk_sp_box' class='tp hide'><p class='tnote'>Pick Sepia or Black and white above, then paint with your finger over the part you want changed. The rest of the picture keeps its color. Then use Color to add your own colors on top.</p><div class='trow'><button class='sm main' type='button' data-sp='paint'>Paint</button><button class='sm' type='button' data-sp='erase'>Erase</button><button class='sm' type='button' data-sp='color'>Color</button><button class='sm' type='button' id='mk_sp_undo'>Undo</button><button class='sm' type='button' id='mk_sp_clear'>Clear</button></div><div class='tp'><p class='tnote'>Color: pick a color, then paint it onto the black and white or sepia part. Tap another color any time to add more colors. Tap Whole picture first to make all of it black and white or sepia.</p><div class='trow' id='mk_sp_sw'><button type='button' data-c='#e63946' title='#e63946' aria-label='Color #e63946' style='width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888;padding:0;cursor:pointer;background:#e63946'></button><button type='button' data-c='#f4a261' title='#f4a261' aria-label='Color #f4a261' style='width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888;padding:0;cursor:pointer;background:#f4a261'></button><button type='button' data-c='#ffd23f' title='#ffd23f' aria-label='Color #ffd23f' style='width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888;padding:0;cursor:pointer;background:#ffd23f'></button><button type='button' data-c='#2a9d4f' title='#2a9d4f' aria-label='Color #2a9d4f' style='width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888;padding:0;cursor:pointer;background:#2a9d4f'></button><button type='button' data-c='#27d3e6' title='#27d3e6' aria-label='Color #27d3e6' style='width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888;padding:0;cursor:pointer;background:#27d3e6'></button><button type='button' data-c='#1d6fe0' title='#1d6fe0' aria-label='Color #1d6fe0' style='width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888;padding:0;cursor:pointer;background:#1d6fe0'></button><button type='button' data-c='#8e44ad' title='#8e44ad' aria-label='Color #8e44ad' style='width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888;padding:0;cursor:pointer;background:#8e44ad'></button><button type='button' data-c='#ff6fae' title='#ff6fae' aria-label='Color #ff6fae' style='width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888;padding:0;cursor:pointer;background:#ff6fae'></button></div><div class='trow'><input type='color' id='mk_sp_col' value='#e63946' aria-label='Pick any color'><button class='sm' type='button' id='mk_sp_save'>Save this color</button><button class='sm' type='button' id='mk_sp_all'>Whole picture</button></div></div><label>Brush size<input type='range' id='mk_sp_size' min='2' max='25' step='1' value='9'></label><label>Soft edge<input type='range' id='mk_sp_soft' min='0' max='1' step='0.05' value='0.35'></label><label><span><input type='checkbox' id='mk_sp_inv'> Flip it: keep the painted part in color and change everything else</span></label></div></div>" +
     "<div id='mk_photoctl' class='tp'><label>Zoom<input type='range' id='mk_zoom' min='1' max='3' step='0.05' value='1'></label><label>Left or right<input type='range' id='mk_px' min='-1' max='1' step='0.05' value='0'></label><label>Up or down<input type='range' id='mk_py' min='-1' max='1' step='0.05' value='0'></label></div>" +
     "<div id='mk_blendctl' class='tp hide'><label>Bottom picture (faded)<input type='file' id='mk_bfa' accept='image/*,.heic,.heif'></label><label>Top picture<input type='file' id='mk_bfb' accept='image/*,.heic,.heif'></label><label>Fade the bottom picture<input type='range' id='mk_bfade' min='0.15' max='1' step='0.05' value='0.5'></label><label><span><input type='checkbox' id='mk_bbw'> Bottom in black and white</span></label><label>Contrast of the top picture<input type='range' id='mk_bcon' min='1' max='2.2' step='0.05' value='1.4'></label><label>How strong the top picture is<input type='range' id='mk_btop' min='0.2' max='1' step='0.05' value='0.75'></label><select id='mk_bmode' aria-label='Blend style'><option value='screen'>Dreamy (light)</option><option value='overlay'>Bold</option><option value='multiply'>Dark and moody</option><option value='soft-light'>Soft</option><option value='lighten'>Glow</option><option value='source-over'>Plain on top</option></select></div><div id='mk_colctl' class='tp hide'><label>Space between pictures<input type='range' id='mk_gap' min='0' max='40' step='2' value='12'></label><label>Background color<input type='color' id='mk_bg' value='#ffffff'></label></div>" +
     "<label>Words on the picture<input id='mk_text' placeholder='Write your words or sentence here' maxlength='160' aria-label='Words on the picture'></label>" +
@@ -1503,9 +1530,16 @@ function renderMake() {
     document.querySelectorAll("#mk_splashctl [data-sp]").forEach((b) => { b.onclick = () => { spState().tool = b.dataset.sp; document.querySelectorAll("#mk_splashctl [data-sp]").forEach((x) => x.classList.toggle("main", x === b)); }; });
     $("mk_sp_undo").onclick = () => { spState().strokes.pop(); mkRepaint(); };
     $("mk_sp_clear").onclick = () => { spState().strokes = []; mkRepaint(); };
+    const SWCSS = "width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888;padding:0;cursor:pointer;";
+    const setColor = (c) => { const s = spState(); s.color = c; s.tool = "color"; $("mk_sp_col").value = c; document.querySelectorAll("#mk_splashctl [data-sp]").forEach((x) => x.classList.toggle("main", x.dataset.sp === "color")); document.querySelectorAll("#mk_sp_sw [data-c]").forEach((x) => { x.style.outline = x.dataset.c.toLowerCase() === c.toLowerCase() ? "3px solid #27d3e6" : "none"; }); };
+    const bindSw = (b) => { b.onclick = () => setColor(b.dataset.c); };
+    document.querySelectorAll("#mk_sp_sw [data-c]").forEach(bindSw);
+    $("mk_sp_col").oninput = () => setColor($("mk_sp_col").value);
+    $("mk_sp_save").onclick = () => { const c = $("mk_sp_col").value, sw = $("mk_sp_sw"); if ([...sw.querySelectorAll("[data-c]")].some((x) => x.dataset.c.toLowerCase() === c.toLowerCase()) || sw.children.length >= 14) { setColor(c); return; } const b = document.createElement("button"); b.type = "button"; b.dataset.c = c; b.title = c; b.setAttribute("aria-label", "Color " + c); b.style.cssText = SWCSS + "background:" + c; bindSw(b); sw.appendChild(b); setColor(c); };
+    $("mk_sp_all").onclick = () => { if (!mk.stills[0]) return; spState().strokes.push({ t: "paint", w: 3, pts: [[0.5, 0.5]] }); mkRepaint(); };
     for (const id of ["mk_sp_size", "mk_sp_soft", "mk_sp_inv"]) { $(id).oninput = mkRepaint; $(id).onchange = mkRepaint; }
     const at = (e) => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
-    cv.addEventListener("pointerdown", (e) => { if (!splashOn() || !mk.stills[0]) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ } const s = spState(); s.cur = { t: s.tool, w: +$("mk_sp_size").value / 100, pts: [at(e)] }; s.strokes.push(s.cur); mkRepaint(); });
+    cv.addEventListener("pointerdown", (e) => { if (!splashOn() || !mk.stills[0]) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ } const s = spState(); s.cur = { t: s.tool, c: s.color, w: +$("mk_sp_size").value / 100, pts: [at(e)] }; s.strokes.push(s.cur); mkRepaint(); });
     cv.addEventListener("pointermove", (e) => { const s = spState(); if (!s.cur) return; s.cur.pts.push(at(e)); mkRepaint(); });
     const end = () => { spState().cur = null; };
     cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
